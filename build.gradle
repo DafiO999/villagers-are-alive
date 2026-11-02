@@ -1,0 +1,51 @@
+plugins {
+    id 'base'
+    id 'fabric-loom' version '1.14.10' apply false
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+    group = 'com.buildwithoutreason.villagersalive'
+    version = rootProject.mod_version
+    base.archivesName = "${rootProject.name}-${project.name}-${rootProject.minecraft_version}"
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(21)
+        withSourcesJar()
+    }
+    repositories { mavenCentral() }
+    sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
+    sourceSets.main.resources.srcDir rootProject.file('common/src/main/resources')
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 21
+        options.encoding = 'UTF-8'
+    }
+    tasks.withType(ProcessResources).configureEach {
+        inputs.property 'version', project.version
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+            expand version: project.version
+        }
+    }
+    tasks.withType(Jar).configureEach {
+        from(rootProject.file('LICENSE'))
+    }
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    tasks.withType(Test).configureEach { useJUnitPlatform() }
+}
+
+tasks.named('build') { dependsOn ':fabric:build', ':neoforge:build' }
+
+tasks.register('dist', Copy) {
+    dependsOn tasks.named('build')
+    from('fabric/build/libs') { include "${rootProject.name}-fabric-${minecraft_version}-${mod_version}.jar" }
+    from('neoforge/build/libs') { include "${rootProject.name}-neoforge-${minecraft_version}-${mod_version}.jar" }
+    from 'LICENSE', 'README.md'
+    from('config/villagersalive.example.json') { into 'config' }
+    from('publishing/curseforge') { into 'curseforge' }
+    from('common/src/main/resources/villagersalive.png') { into 'curseforge'; rename { 'icon.png' } }
+    into layout.projectDirectory.dir('dist')
+}

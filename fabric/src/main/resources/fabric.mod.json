@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "villagersalive",
+  "version": "${version}",
+  "name": "Villagers Are Alive!",
+  "description": "Subtle villager personalities, playful children, and village life.",
+  "authors": ["BuildWithoutReason"],
+  "license": "MIT",
+  "icon": "villagersalive.png",
+  "environment": "*",
+  "entrypoints": {"main": ["com.buildwithoutreason.villagersalive.fabric.VillagersAliveFabric"]},
+  "mixins": ["villagersalive.mixins.json"],
+  "depends": {"fabricloader": ">=0.16.14", "minecraft": "1.21.1", "java": ">=21"},
+  "suggests": {}
+}

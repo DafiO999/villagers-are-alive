@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.buildwithoutreason.villagersalive.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["VillagerMixin", "LivingEntityMixin", "BellBlockEntityMixin", "ServerPlayerGameModeMixin"],
+  "client": ["VillagerModelMixin"],
+  "injectors": {"defaultRequire": 1}
+}

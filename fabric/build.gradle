@@ -1,0 +1,17 @@
+plugins { id 'fabric-loom' }
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+}
+loom {
+    runs {
+        server { programArg 'nogui' }
+        smokeServer {
+            server()
+            runDir 'build/smoke-server'
+            programArgs '--initSettings', 'nogui'
+        }
+    }
+}
+sourceSets.test.java.srcDir rootProject.file('common/src/test/java')

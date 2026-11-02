@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="villagersalive"
+version="${version}"
+displayName="Villagers Are Alive!"
+authors="BuildWithoutReason"
+logoFile="villagersalive.png"
+description='''Subtle villager personalities, playful children, and village life.'''
+displayTest="IGNORE_ALL_VERSION"
+
+[[mixins]]
+config="villagersalive.mixins.json"
+
+[[dependencies.villagersalive]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.200,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.villagersalive]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

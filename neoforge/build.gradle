@@ -1,0 +1,25 @@
+plugins { id 'net.neoforged.moddev' }
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+neoForge {
+    version = rootProject.neo_version
+    addModdingDependenciesTo sourceSets.gametest
+    mods {
+        villagersalive { sourceSet sourceSets.main }
+        villagersalive_tests { sourceSet sourceSets.gametest }
+    }
+    runs {
+        client { client(); loadedMods = [mods.villagersalive] }
+        server { server(); programArgument '--nogui'; loadedMods = [mods.villagersalive] }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'villagersalive'
+            loadedMods = [mods.villagersalive, mods.villagersalive_tests]
+        }
+    }
+}
