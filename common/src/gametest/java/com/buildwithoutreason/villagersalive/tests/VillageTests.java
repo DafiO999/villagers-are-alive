@@ -508,10 +508,11 @@ public final class VillageTests {
         state.personality = Personality.FRIENDLY;
         long before = sequence(helper, guest);
         deterministic(helper, 60, () -> {
+            // A parallel test's music or fireworks can be newer than the gathering, which repeats within 20 ticks
+            // only as the same event. Drop whatever the guest started for those so the next try decides afresh.
+            resetForDecision(guest);
             VillageEvents.emit(helper.getLevel(), VillageEvents.Kind.GATHERING, host.position(), host.getUUID());
             free(host, Activity.IDLE);
-            free(guest, Activity.IDLE);
-            ready(guest);
             state.lastEvent = before;
             BehaviorEngine.tick(guest);
             Bond bond = state.existingBond(host.getUUID());
@@ -571,7 +572,9 @@ public final class VillageTests {
 
     /**
      * Repeats a probe each tick until it holds or the time runs out. Within each probe every chance roll succeeds
-     * and interaction limits are lifted; the overrides end with the probe, so parallel tests are unaffected.
+     * and interaction and decision limits are lifted; the overrides end with the probe, so parallel tests are unaffected.
+     * Without the decision limit lifted, tests that probe earlier in a crowded tick can use up the level's budget and
+     * starve a later probe for its whole run.
      */
     private static void deterministic(GameTestHelper helper, int ticks, Probe probe, String message, Runnable... cleanup) {
         AliveConfig config = VillagersAlive.config();
@@ -581,10 +584,12 @@ public final class VillageTests {
             double oldReaction = config.reactionChance;
             double oldInteraction = config.interactionChance;
             int oldLimit = config.maxSimultaneousInteractionsPerVillage;
+            int oldDecisions = config.maxDecisionsPerTick;
             Actions.setTestRandom(() -> 0);
             config.reactionChance = 1;
             config.interactionChance = 1;
             config.maxSimultaneousInteractionsPerVillage = 32;
+            config.maxDecisionsPerTick = Integer.MAX_VALUE;
             try {
                 done[0] = probe.done();
             } finally {
@@ -592,6 +597,7 @@ public final class VillageTests {
                 config.reactionChance = oldReaction;
                 config.interactionChance = oldInteraction;
                 config.maxSimultaneousInteractionsPerVillage = oldLimit;
+                config.maxDecisionsPerTick = oldDecisions;
             }
         });
         helper.runAtTickTime(ticks + 1, () -> {
