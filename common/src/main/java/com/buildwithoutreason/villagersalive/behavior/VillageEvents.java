@@ -12,9 +12,12 @@ import net.minecraft.world.phys.Vec3;
 
 /** Server-thread only. Values never retain levels/entities; unloaded worlds can be collected. */
 public final class VillageEvents {
-    public enum Kind { BUILD, BELL, ATTACK, HELP, PLAYER_JUMP, IMITATE_JUMP, IMITATE_SNEAK, INTEREST, CHILD_PLAY }
+    public enum Kind { BUILD, BELL, ATTACK, HELP, PLAYER_JUMP, IMITATE_JUMP, IMITATE_SNEAK, INTEREST, CHILD_PLAY, MUSIC, FIREWORK, GATHERING, CURED }
     public record Event(long id, Kind kind, Vec3 position, UUID actor, long time, int strength) {}
+    /** A villager death, kept for a minute so friends who arrive later can still mourn. */
+    public record Death(long id, UUID villager, Vec3 position, long time) {}
     private record Lease(Vec3 position, long until) {}
+    private static final long DEATH_MEMORY = 1200;
     private static final Map<ServerLevel, WorldState> WORLDS = new WeakHashMap<>();
 
     private VillageEvents() {}
@@ -42,10 +45,37 @@ public final class VillageEvents {
         state.prune(level.getGameTime());
         Event newest = null;
         for (Event event : state.events) {
-            if (event.id > after && event.position.distanceToSqr(position) <= radius * radius) {
+            if (event.id > after && distanceSqr(event, position) <= radius * radius) {
                 // Do not let building noise hide an attack in the same observation window.
                 if (newest == null || event.kind == Kind.ATTACK || newest.kind != Kind.ATTACK) newest = event;
             }
+        }
+        return newest;
+    }
+
+    /** Fireworks burst high above the village, so only their horizontal distance counts, up to 48 blocks below. */
+    private static double distanceSqr(Event event, Vec3 position) {
+        if (event.kind != Kind.FIREWORK) return event.position.distanceToSqr(position);
+        double below = event.position.y - position.y;
+        return below < -8 || below > 48 ? Double.MAX_VALUE : event.position.subtract(position).horizontalDistanceSqr();
+    }
+
+    public static void death(ServerLevel level, UUID villager, Vec3 position) {
+        if (!VillagersAlive.config().enabled) return;
+        WorldState state = world(level);
+        long now = level.getGameTime();
+        state.prune(now);
+        for (Death death : state.deaths) if (death.villager.equals(villager)) return;
+        if (state.deaths.size() >= 16) state.deaths.removeFirst();
+        state.deaths.addLast(new Death(++state.sequence, villager, position, now));
+    }
+
+    public static Death newestDeath(ServerLevel level, Vec3 position, long after, double radius) {
+        WorldState state = world(level);
+        state.prune(level.getGameTime());
+        Death newest = null;
+        for (Death death : state.deaths) {
+            if (death.id > after && death.position.distanceToSqr(position) <= radius * radius) newest = death;
         }
         return newest;
     }
@@ -75,6 +105,7 @@ public final class VillageEvents {
 
     private static final class WorldState {
         final Deque<Event> events = new ArrayDeque<>();
+        final Deque<Death> deaths = new ArrayDeque<>();
         final Map<UUID, Lease> leases = new HashMap<>();
         long sequence;
         long budgetTick = Long.MIN_VALUE;
@@ -85,6 +116,7 @@ public final class VillageEvents {
             if (lastPrune == now) return;
             lastPrune = now;
             events.removeIf(event -> now - event.time > 200);
+            deaths.removeIf(death -> now - death.time > DEATH_MEMORY);
             leases.values().removeIf(lease -> lease.until <= now);
         }
     }

@@ -16,8 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+    //#if MC >= 1.21.2
+    //$ @Inject(method = "hurtServer", at = @At("RETURN"))
+    //$ private void villagersalive$hurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> callback) {
+    //#else
     @Inject(method = "hurt", at = @At("RETURN"))
     private void villagersalive$hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> callback) {
+    //#endif
         if (amount > 0 && callback.getReturnValueZ()) ReactionHooks.hurt((LivingEntity) (Object) this, source);
     }
 

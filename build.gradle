@@ -1,51 +1,221 @@
 plugins {
     id 'base'
-    id 'fabric-loom' version '1.14.10' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.19.4' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.4' apply false
     id 'net.neoforged.moddev' version '2.0.148' apply false
 }
 
-subprojects {
-    apply plugin: 'java'
+/*
+ * Layout
+ *   common/src/{main,test,gametest}    shared code, resolved per target by the Preprocess task (buildSrc)
+ *   fabric/src, neoforge/src           loader entry points and loader-specific test registration
+ *   versions/<minecraft>/              one target per Minecraft version; :fabric:<mc> and :neoforge:<mc> live here
+ */
+def targets = subprojects.findAll { it.parent != null && it.parent != rootProject && it.parent.parent == rootProject }
+
+configure(targets) { Project target ->
+    String loaderName = target.parent.name
+    String mcVersion = target.name
+    Properties props = new Properties()
+    rootProject.file("versions/$mcVersion/version.properties").withInputStream { props.load(it) }
+    boolean obfuscated = Preprocess.compare(mcVersion, '26.1') < 0
+    int javaVersion = props.java_version as int
+    boolean fabric = loaderName == 'fabric'
+
+    if (fabric) apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+    else apply plugin: 'net.neoforged.moddev'
+
     group = 'com.buildwithoutreason.villagersalive'
     version = rootProject.mod_version
-    base.archivesName = "${rootProject.name}-${project.name}-${rootProject.minecraft_version}"
+    base.archivesName = "${rootProject.name}-${loaderName}-${mcVersion}"
     java {
-        toolchain.languageVersion = JavaLanguageVersion.of(21)
+        toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
         withSourcesJar()
     }
     repositories { mavenCentral() }
-    sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
-    sourceSets.main.resources.srcDir rootProject.file('common/src/main/resources')
-    tasks.withType(JavaCompile).configureEach {
-        options.release = 21
-        options.encoding = 'UTF-8'
-    }
-    tasks.withType(ProcessResources).configureEach {
-        inputs.property 'version', project.version
-        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
-            expand version: project.version
+
+    def preprocess = { String name, List<String> directories ->
+        tasks.register(name, Preprocess) {
+            roots.from(directories.collect { rootProject.file(it) })
+            it.minecraft.set(mcVersion)
+            it.loader.set(loaderName)
+            output.set(layout.buildDirectory.dir("preprocessed/$name"))
         }
     }
-    tasks.withType(Jar).configureEach {
-        from(rootProject.file('LICENSE'))
+    def mainJava = preprocess('preprocessMainJava', ['common/src/main/java', "$loaderName/src/main/java"])
+    def mainResources = preprocess('preprocessMainResources', ['common/src/main/resources', "$loaderName/src/main/resources"])
+    def testJava = preprocess('preprocessTestJava', ['common/src/test/java'])
+    def gametestJava = preprocess('preprocessGametestJava', ['common/src/gametest/java', "$loaderName/src/gametest/java"])
+    def gametestResources = preprocess('preprocessGametestResources', ['common/src/gametest/resources', "$loaderName/src/gametest/resources"])
+
+    sourceSets {
+        main {
+            java.srcDirs = [mainJava.flatMap { it.output }]
+            resources.srcDirs = [mainResources.flatMap { it.output }]
+        }
+        test {
+            java.srcDirs = [testJava.flatMap { it.output }]
+            resources.srcDirs = []
+        }
+        gametest {
+            java.srcDirs = [gametestJava.flatMap { it.output }]
+            resources.srcDirs = [gametestResources.flatMap { it.output }]
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.runtimeClasspath + main.output
+        }
     }
+    tasks.named('sourcesJar') { dependsOn mainJava, mainResources }
+
+    String mixinJava = javaVersion >= 25 ? 'JAVA_25' : 'JAVA_21'
+    Map<String, String> expansions = [
+        version: project.version.toString(), minecraft_version: mcVersion, java_version: javaVersion.toString(),
+        neoforge_range: props.neoforge_range, mixin_java: mixinJava,
+        minecraft_range: "[${mcVersion}]", mixin_config: 'villagersalive.mixins.json',
+        fabric_loader_min: obfuscated ? '0.16.14' : '0.19.3'
+    ]
+    tasks.withType(ProcessResources).configureEach {
+        inputs.properties expansions
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml', '*.mixins.json']) { expand expansions }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = javaVersion
+        options.encoding = 'UTF-8'
+    }
+    tasks.withType(Jar).configureEach { from(rootProject.file('LICENSE')) }
+
     dependencies {
         testImplementation platform('org.junit:junit-bom:5.11.4')
         testImplementation 'org.junit.jupiter:junit-jupiter'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }
     tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+    File gametestReport = layout.buildDirectory.file('gametest/report.xml').get().asFile
+    if (fabric) {
+        if (obfuscated) loom.createRemapConfigurations(sourceSets.gametest)
+        dependencies {
+            minecraft "com.mojang:minecraft:$mcVersion"
+            if (obfuscated) {
+                mappings loom.officialMojangMappings()
+                modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+                // Fabric API is only used by the game-test source set; the released mod does not need it.
+                modGametestImplementation "net.fabricmc.fabric-api:fabric-api:${props.fabric_api_version}"
+            } else {
+                implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+                gametestImplementation "net.fabricmc.fabric-api:fabric-api:${props.fabric_api_version}"
+            }
+        }
+        loom {
+            mods {
+                villagersalive { sourceSet sourceSets.main }
+                villagersalive_tests { sourceSet sourceSets.gametest }
+            }
+            runs {
+                configureEach { ideConfigGenerated false }
+                server { programArg 'nogui' }
+                smokeServer {
+                    server()
+                    runDir 'build/smoke-server'
+                    programArgs '--initSettings', 'nogui'
+                }
+                gameTestServer {
+                    server()
+                    source sourceSets.gametest
+                    runDir 'build/gametest'
+                    vmArg '-Dfabric-api.gametest'
+                    vmArg "-Dfabric-api.gametest.report-file=${gametestReport}"
+                }
+            }
+        }
+    } else {
+        neoForge {
+            version = props.neoforge_version
+            addModdingDependenciesTo sourceSets.gametest
+            mods {
+                villagersalive { sourceSet sourceSets.main }
+                villagersalive_tests { sourceSet sourceSets.gametest }
+            }
+            runs {
+                client { client(); loadedMods = [mods.villagersalive] }
+                server { server(); programArgument '--nogui'; loadedMods = [mods.villagersalive] }
+                gameTestServer {
+                    type = 'gameTestServer'
+                    gameDirectory = project.file('build/gametest')
+                    systemProperty 'neoforge.enabledGameTestNamespaces', 'villagersalive'
+                    loadedMods = [mods.villagersalive, mods.villagersalive_tests]
+                }
+            }
+        }
+        // Unit tests are loader-independent and run on the Fabric targets only.
+        sourceSets.test.java.srcDirs = []
+        tasks.named('test') { enabled = false }
+    }
 }
 
-tasks.named('build') { dependsOn ':fabric:build', ':neoforge:build' }
+def releaseJar = { Project p -> p.layout.buildDirectory.file("libs/${p.base.archivesName.get()}-${p.version}.jar") }
 
 tasks.register('dist', Copy) {
-    dependsOn tasks.named('build')
-    from('fabric/build/libs') { include "${rootProject.name}-fabric-${minecraft_version}-${mod_version}.jar" }
-    from('neoforge/build/libs') { include "${rootProject.name}-neoforge-${minecraft_version}-${mod_version}.jar" }
+    description = 'Builds every target and collects the release JARs.'
+    targets.each { dependsOn "${it.path}:build" }
+    targets.each { Project p -> from(releaseJar(p)) { into 'mods' } }
     from 'LICENSE', 'README.md'
     from('config/villagersalive.example.json') { into 'config' }
     from('publishing/curseforge') { into 'curseforge' }
     from('common/src/main/resources/villagersalive.png') { into 'curseforge'; rename { 'icon.png' } }
     into layout.projectDirectory.dir('dist')
+    doFirst { delete layout.projectDirectory.dir('dist') }
+}
+
+def loaderTargets = targets.groupBy { it.parent.name }
+def bootstrapTargets = loaderTargets.values().collect { projects ->
+    projects.min { a, b -> Preprocess.compare(a.name, b.name) }
+}
+def compileSharedBootstrap = tasks.register('compileSharedBootstrap', JavaCompile) {
+    source fileTree('shared/src/common/java')
+    bootstrapTargets.each { source fileTree("shared/src/${it.parent.name}/java") }
+    classpath = files(bootstrapTargets.collect { it.sourceSets.main.compileClasspath })
+    javaCompiler = bootstrapTargets.first().tasks.named('compileJava', JavaCompile).flatMap { it.javaCompiler }
+    destinationDirectory = layout.buildDirectory.dir('shared/bootstrap')
+    sourceCompatibility = '21'
+    targetCompatibility = '21'
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-proc:none')
+}
+
+def sharedJars = targets.groupBy { Preprocess.compare(it.name, '26.1') < 0 ? '1.21.x' : '26.x' }.collect { series, projects ->
+    tasks.register("sharedJar${series.startsWith('1.') ? '121' : '26'}", SharedJar) {
+        dependsOn projects.collect { "${it.path}:assemble" }
+        bootstrap.set(compileSharedBootstrap.flatMap { it.destinationDirectory })
+        neoForgeMetadata.set(layout.projectDirectory.file('neoforge/src/main/resources/META-INF/neoforge.mods.toml'))
+        modVersion.set(rootProject.mod_version)
+        projects.each { Project target ->
+            def jar = releaseJar(target)
+            releaseJars.from(jar)
+            variantKeys.put(jar.get().asFile.name, "${target.parent.name}/${target.name}".toString())
+            if (target.parent.name == 'neoforge') {
+                Properties props = new Properties()
+                file("versions/${target.name}/version.properties").withInputStream { props.load(it) }
+                neoForgeRanges.put(target.name, props.neoforge_range)
+            }
+        }
+        archive.set(layout.buildDirectory.file("shared/jars/${rootProject.name}-${series}-${rootProject.mod_version}.jar"))
+    }
+}
+
+tasks.register('distShared', Sync) {
+    description = 'Collects one Fabric and NeoForge JAR per Minecraft series for upload.'
+    from(sharedJars.collect { task -> task.flatMap { it.archive } }) { into 'mods' }
+    from('publishing/curseforge/release-notes.md')
+    into layout.projectDirectory.dir('dist-shared')
+}
+
+tasks.register('gameTests') {
+    description = 'Runs the in-game test suite on every Fabric and NeoForge target.'
+    targets.each { dependsOn "${it.path}:runGameTestServer" }
+}
+
+tasks.register('smokeTests') {
+    description = 'Boots each Fabric target far enough to initialize server settings.'
+    targets.findAll { it.parent.name == 'fabric' }.each { dependsOn "${it.path}:runSmokeServer" }
 }

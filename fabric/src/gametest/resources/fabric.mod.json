@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "villagersalive_tests",
+  "version": "${version}",
+  "name": "Villagers Are Alive! runtime tests",
+  "environment": "*",
+  "entrypoints": {"fabric-gametest": ["com.buildwithoutreason.villagersalive.tests.FabricVillageTests"]},
+  "depends": {"villagersalive": "*", "fabric-gametest-api-v1": "*"}
+}
