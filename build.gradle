@@ -10,7 +10,16 @@ plugins {
  *   common/src/{main,test,gametest}    shared code, resolved per target by the Preprocess task (buildSrc)
  *   fabric/src, neoforge/src           loader entry points and loader-specific test registration
  *   versions/<minecraft>/              one target per Minecraft version; :fabric:<mc> and :neoforge:<mc> live here
+ *
+ * Every target makes one jar for one Minecraft version on one loader: villagersalive-<version>+mc<minecraft>-<loader>.jar.
+ * ./gradlew releaseJars collects them in build/release.
  */
+tasks.register('releaseJars', Sync) {
+    group = 'build'
+    description = 'Builds the release jars into build/release (removing stale ones).'
+    into layout.buildDirectory.dir('release')
+}
+
 def targets = subprojects.findAll { it.parent != null && it.parent != rootProject && it.parent.parent == rootProject }
 
 configure(targets) { Project target ->
@@ -26,8 +35,8 @@ configure(targets) { Project target ->
     else apply plugin: 'net.neoforged.moddev'
 
     group = 'com.buildwithoutreason.villagersalive'
-    version = rootProject.mod_version
-    base.archivesName = "${rootProject.name}-${loaderName}-${mcVersion}"
+    version = "${rootProject.mod_version}+mc${mcVersion}-${loaderName}"
+    base.archivesName = rootProject.mod_id
     java {
         toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
         withSourcesJar()
@@ -68,9 +77,9 @@ configure(targets) { Project target ->
 
     String mixinJava = javaVersion >= 25 ? 'JAVA_25' : 'JAVA_21'
     Map<String, String> expansions = [
-        version: project.version.toString(), minecraft_version: mcVersion, java_version: javaVersion.toString(),
+        version: rootProject.mod_version, minecraft_version: mcVersion, java_version: javaVersion.toString(),
         neoforge_range: props.neoforge_range, mixin_java: mixinJava,
-        minecraft_range: "[${mcVersion}]", mixin_config: 'villagersalive.mixins.json',
+        minecraft_range: "[${mcVersion}]",
         fabric_loader_min: obfuscated ? '0.16.14' : '0.19.3'
     ]
     tasks.withType(ProcessResources).configureEach {
@@ -82,6 +91,8 @@ configure(targets) { Project target ->
         options.encoding = 'UTF-8'
     }
     tasks.withType(Jar).configureEach { from(rootProject.file('LICENSE')) }
+    // Obfuscated Fabric targets ship the remapped jar; every other target ships its plain jar.
+    rootProject.tasks.named('releaseJars', Sync) { from(target.tasks.named(fabric && obfuscated ? 'remapJar' : 'jar')) }
 
     dependencies {
         testImplementation platform('org.junit:junit-bom:5.11.4')
@@ -150,64 +161,6 @@ configure(targets) { Project target ->
         sourceSets.test.java.srcDirs = []
         tasks.named('test') { enabled = false }
     }
-}
-
-def releaseJar = { Project p -> p.layout.buildDirectory.file("libs/${p.base.archivesName.get()}-${p.version}.jar") }
-
-tasks.register('dist', Copy) {
-    description = 'Builds every target and collects the release JARs.'
-    targets.each { dependsOn "${it.path}:build" }
-    targets.each { Project p -> from(releaseJar(p)) { into 'mods' } }
-    from 'LICENSE', 'README.md'
-    from('config/villagersalive.example.json') { into 'config' }
-    from('publishing/curseforge') { into 'curseforge' }
-    from('common/src/main/resources/villagersalive.png') { into 'curseforge'; rename { 'icon.png' } }
-    into layout.projectDirectory.dir('dist')
-    doFirst { delete layout.projectDirectory.dir('dist') }
-}
-
-def loaderTargets = targets.groupBy { it.parent.name }
-def bootstrapTargets = loaderTargets.values().collect { projects ->
-    projects.min { a, b -> Preprocess.compare(a.name, b.name) }
-}
-def compileSharedBootstrap = tasks.register('compileSharedBootstrap', JavaCompile) {
-    source fileTree('shared/src/common/java')
-    bootstrapTargets.each { source fileTree("shared/src/${it.parent.name}/java") }
-    classpath = files(bootstrapTargets.collect { it.sourceSets.main.compileClasspath })
-    javaCompiler = bootstrapTargets.first().tasks.named('compileJava', JavaCompile).flatMap { it.javaCompiler }
-    destinationDirectory = layout.buildDirectory.dir('shared/bootstrap')
-    sourceCompatibility = '21'
-    targetCompatibility = '21'
-    options.release = 21
-    options.encoding = 'UTF-8'
-    options.compilerArgs.add('-proc:none')
-}
-
-def sharedJars = targets.groupBy { Preprocess.compare(it.name, '26.1') < 0 ? '1.21.x' : '26.x' }.collect { series, projects ->
-    tasks.register("sharedJar${series.startsWith('1.') ? '121' : '26'}", SharedJar) {
-        dependsOn projects.collect { "${it.path}:assemble" }
-        bootstrap.set(compileSharedBootstrap.flatMap { it.destinationDirectory })
-        neoForgeMetadata.set(layout.projectDirectory.file('neoforge/src/main/resources/META-INF/neoforge.mods.toml'))
-        modVersion.set(rootProject.mod_version)
-        projects.each { Project target ->
-            def jar = releaseJar(target)
-            releaseJars.from(jar)
-            variantKeys.put(jar.get().asFile.name, "${target.parent.name}/${target.name}".toString())
-            if (target.parent.name == 'neoforge') {
-                Properties props = new Properties()
-                file("versions/${target.name}/version.properties").withInputStream { props.load(it) }
-                neoForgeRanges.put(target.name, props.neoforge_range)
-            }
-        }
-        archive.set(layout.buildDirectory.file("shared/jars/${rootProject.name}-${series}-${rootProject.mod_version}.jar"))
-    }
-}
-
-tasks.register('distShared', Sync) {
-    description = 'Collects one Fabric and NeoForge JAR per Minecraft series for upload.'
-    from(sharedJars.collect { task -> task.flatMap { it.archive } }) { into 'mods' }
-    from('publishing/curseforge/release-notes.md')
-    into layout.projectDirectory.dir('dist-shared')
 }
 
 tasks.register('gameTests') {
