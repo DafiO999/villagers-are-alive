@@ -1,3 +1,13 @@
+# 1.2.1
+
+## Minecraft versions and loaders
+- New: Forge, on every supported Minecraft version.
+- New: Minecraft 1.20.1, for Fabric and Forge.
+- Supported: 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3. Minecraft 1.21, 1.21.2 to 1.21.11, 26.1 and 26.1.1 are no longer built; 1.2.0 still covers them.
+- One jar per Minecraft version and loader, each named after both, for example `villagersalive-1.2.1+mc26.3-fabric.jar`. Pick the one that matches your game.
+
+Gameplay and saved villagers are unchanged.
+
 # 1.2.0
 
 ## Village life
