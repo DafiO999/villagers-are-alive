@@ -178,7 +178,7 @@ The Gradle wrapper is included. Gradle itself runs on Java 25; Gradle toolchains
 Individual tasks are named after the target, for example `:fabric:1.21.11:runGameTestServer`, `:neoforge:26.2:build` or `:fabric:1.21.1:runSmokeServer`.
 
 - **Unit tests** (33, run on every Fabric target by `build`) cover personality distribution and traits, configuration validation, opt-in defaults and preservation, bounded memories and relationships, familiarity decay, gift cooldowns, distrust expiry, and NBT persistence, including loading older saves and remembering mentors.
-- **Game tests** (22, run on every Fabric and NeoForge target by `gameTests`) run real servers to check the mixins, entity save/load, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship, and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API.
+- **Game tests** (22, run on every Fabric and NeoForge target by `gameTests`) run real servers to check the mixins, entity save/load, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship, and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API. Each test runs alone in its own batch, because villagers hear each other's events from 64 blocks away, and its villagers make this mod's decisions only when the test asks for one.
 - **Smoke tests** (`smokeTests`) boot each Fabric server far enough to initialize its settings, without starting a world.
 
 Neither test server accepts the Minecraft EULA. Graphical animation appearance and natural long-term village pacing still benefit from playtesting in the intended modpack.
@@ -243,6 +243,6 @@ Most differences are kept in [compat/Compat.java](common/src/main/java/com/build
 2. If personalities should differ, add a trait to [Personality.java](common/src/main/java/com/buildwithoutreason/villagersalive/data/Personality.java) and list it on the relevant personalities.
 3. Add the logic to the matching stage in `behavior/`. [BehaviorEngine](common/src/main/java/com/buildwithoutreason/villagersalive/behavior/BehaviorEngine.java) runs fear first, then events, players, world, social and ambient; the first stage that starts something ends the decision. Start every action through `Actions.start` or `Actions.watch`, which enforce cooldowns, interaction limits and vanilla priority.
 4. If the behavior saves data, extend `VillagerState.write`/`read`, raise `DATA_VERSION` and add a migration unit test.
-5. Add a game test to `VillageTests.ALL` and register it in both adapters. Then update this README, the example configuration and the release notes.
+5. Add a game test to `VillageTests.ALL` and register it in both adapters, in a batch of its own. On Fabric that also takes an empty test environment in `fabric/src/gametest/resources/data/villagersalive_tests/test_environment/`. Then update this README, the example configuration and the release notes.
 
 The build uses Mojang's mappings with [Fabric Loom](https://docs.fabricmc.net/develop/loom/) and [NeoForge ModDevGradle](https://github.com/neoforged/ModDevGradle). No Architectury runtime, networking framework or configuration library is needed.
