@@ -12,7 +12,7 @@ description='''Subtle villager personalities, playful children, and village life
 displayTest="IGNORE_ALL_VERSION"
 
 [[mixins]]
-config="${mixin_config}"
+config="villagersalive.mixins.json"
 
 [[dependencies.villagersalive]]
 modId="neoforge"

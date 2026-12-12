@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Runs Minecraft on a private X display with silent audio, so it never takes over the desktop or the speakers.
+# Usage: tools/hidden-client [gradle args]          runs a client (VAA_MINECRAFT, default 26.3; VAA_LOADER, default fabric)
+#        tools/hidden-client -- <command> [args]     runs any command on the private display
+# Xvfb comes from VAA_XVFB, the PATH or .tools/usr/bin/Xvfb (ignored by git).
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd)
+xvfb=${VAA_XVFB:-Xvfb}
+if ! command -v "$xvfb" >/dev/null; then
+    xvfb="$project/.tools/usr/bin/Xvfb"
+fi
+if ! command -v "$xvfb" >/dev/null; then
+    echo 'Install Xvfb or set VAA_XVFB to its executable.' >&2
+    exit 1
+fi
+
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XAUTHORITY DBUS_SESSION_BUS_ADDRESS HYPRLAND_INSTANCE_SIGNATURE SWAYSOCK
+export XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 SDL_VIDEODRIVER=x11 ALSOFT_DRIVERS=null
+export XAUTHORITY="$XDG_RUNTIME_DIR/Xauthority"
+trap 'rm -rf "$XDG_RUNTIME_DIR"' EXIT
+
+# Reserve a display before publishing its private authorization cookie.
+exec {display_registry}>"${TMPDIR:-/tmp}/vaa-hidden-client-$UID.lock"
+flock "$display_registry"
+number=99
+while [[ -e "/tmp/.X$number-lock" || -e "/tmp/.X11-unix/X$number" ]]; do
+    ((number+=1))
+done
+export DISPLAY=":$number"
+touch "$XAUTHORITY"
+xauth -q add "$DISPLAY" . "$(mcookie)"
+"$xvfb" "$DISPLAY" -screen 0 "${VAA_SCREEN:-1920x1080}x24" -nolisten tcp -noreset -auth "$XAUTHORITY" &
+display_pid=$!
+cleanup() {
+    kill "$display_pid" 2>/dev/null || true
+    wait "$display_pid" 2>/dev/null || true
+    rm -rf "$XDG_RUNTIME_DIR"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+for ((i=0; i<100; i++)); do
+    [[ -S "/tmp/.X11-unix/X$number" ]] && break
+    kill -0 "$display_pid" || exit 1
+    sleep .1
+done
+[[ -S "/tmp/.X11-unix/X$number" ]]
+flock -u "$display_registry"
+
+printf 'Private Minecraft display %s (XAUTHORITY=%s)\n' "$DISPLAY" "$XAUTHORITY"
+cd "$project"
+if [[ ${1:-} == -- ]]; then
+    shift
+    "$@"
+else
+    minecraft=${VAA_MINECRAFT:-26.3}
+    loader=${VAA_LOADER:-fabric}
+    ./gradlew ":$loader:$minecraft:runClient" -Ptargets="$minecraft" -Ploaders="$loader" "$@"
+fi

@@ -5,9 +5,27 @@
 .idea/
 *.iml
 .vscode/
-.tools/
-dist/
-dist-shared/
 logs/
+
+# Generated per target by settings.gradle
 versions/*/fabric/
 versions/*/neoforge/
+
+# Local Xvfb and other tools for the hidden client
+.tools
+
+# Videos (promo material) are not kept in git
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.avi
+
+# Promo material (videos, screenshots) lives outside git
+promo/
+
+# Local docs, dev notes and release material
+/docs/
+
+# Python bytecode from running the release scripts
+__pycache__/

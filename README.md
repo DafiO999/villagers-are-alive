@@ -1,27 +1,41 @@
-# Villagers Are Alive!
+<h1 align="center">Villagers Are Alive!</h1>
 
-A lightweight Minecraft mod for **Fabric** and **NeoForge**, built for every release from **1.21 to 1.21.11** and **26.1 to 26.3**, by **BuildWithoutReason**. Licensed under the [MIT license](LICENSE).
+<p align="center">
+  Villagers with lasting personalities, children who play and learn, and villages that notice you, the weather and each other. Subtle, server-side, and vanilla at heart.
+</p>
 
-Villagers have persistent personalities, children play and imitate, and village life occasionally responds to the world around it. Reactions are brief and depend on context, personality, familiarity, chance, and cooldowns.
+<p align="center">
+  <a href="https://github.com/DafiO999/villagers-are-alive/actions/workflows/build.yml"><img alt="Build" src="https://github.com/DafiO999/villagers-are-alive/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/villagers-are-alive"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-download-F16436?logo=curseforge&logoColor=white"></a>
+  <img alt="Minecraft 1.21 – 26.3" src="https://img.shields.io/badge/Minecraft-1.21%20%E2%80%93%2026.3-62B47A">
+  <img alt="Fabric and NeoForge" src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-E68C37">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-## Install
+<p align="center">
+  <img src="images/screenshots/jukebox-listeners.jpg" alt="Four villagers and a child gathered around a jukebox playing music in a village" width="100%">
+</p>
 
-Use the shared `villagers-are-alive-1.21.x-1.2.0.jar` for Minecraft 1.21–1.21.11 or `villagers-are-alive-26.x-1.2.0.jar` for Minecraft 26.1–26.3. Each works with both Fabric and NeoForge. Put one JAR in your instance or server's `mods` folder. If you use a per-version JAR, match both the loader and Minecraft version in its filename.
+Every villager gets one of eight personalities and keeps it for life. Children copy you, chase each other and follow a mentor around the village. Adults talk, make friends and rivals, keep an eye on the children, and remember who helped them and who didn't. Reactions are brief and occasional, so villages feel lived in without getting in your way.
 
-| Minecraft | Java | Fabric | NeoForge |
-| --- | --- | --- | --- |
-| 1.21, 1.21.1 … 1.21.11 | 21+ | Fabric Loader 0.16.14+ | The NeoForge line for that version (21.0 for 1.21, 21.1 for 1.21.1 [21.1.200+], … 21.11 for 1.21.11) |
-| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | 25+ | Fabric Loader 0.19.3+ | The NeoForge line for that version (26.1.0, 26.1.1, 26.1.2, 26.2.0, 26.3.0) |
+Vanilla stays in charge: work, sleep, trading, panic and raids always come first, and personalities never touch professions, trades or prices. Existing villagers get a personality automatically, no new world needed, and removing the mod leaves ordinary vanilla villagers.
 
-**Fabric API is not required.** Each JAR declares the Minecraft versions it supports so the loader can check compatibility.
+<table>
+  <tr>
+    <td><img src="images/screenshots/village-afternoon.jpg" alt="Villagers by the well of a plains village next to a lake in the late afternoon"></td>
+    <td><img src="images/screenshots/friendly-hello.jpg" alt="A friendly villager walking up close to the player"></td>
+  </tr>
+  <tr>
+    <td><img src="images/screenshots/children-playing.jpg" alt="Two village children playing together by a house door"></td>
+    <td><img src="images/screenshots/child-exploring.jpg" alt="A village child exploring between houses and flower boxes"></td>
+  </tr>
+</table>
 
-Install on the server for multiplayer gameplay, or in your client instance for singleplayer. Clients may also install it to see the small custom baby crouching pose. The server handles every gameplay decision; clients without the mod still see vanilla navigation, jumps, head turns, unhappy animations, particles and sounds. No custom network protocol, registries, assets, or world generation are required.
+## Features
 
-Existing villagers receive their personality automatically. No new chunks or villages are needed. Removing the mod leaves ordinary vanilla villagers; its saved data is namespaced under `VillagersAlive`. Villagers saved by 1.0.0 load unchanged.
+### Personalities
 
-## Personalities
-
-Each villager receives one weighted random personality, saved with the entity. Children keep their assigned personality when they grow up. Changing distribution weights affects newly assigned villagers, not existing personalities.
+Each villager receives one weighted random personality, saved with the entity. Children keep theirs when they grow up.
 
 | Personality | Behavior during available free time |
 | --- | --- |
@@ -34,13 +48,7 @@ Each villager receives one weighted random personality, saved with the entity. C
 | Social | Initiates interactions more often and helps form temporary gatherings. |
 | Lonely | Prefers solitary wandering, but responds to familiar players and repeated attention. |
 
-Personalities never alter professions, trading offers, gossip, discounts or vanilla trading reputation.
-
-Each personality is defined in [Personality.java](common/src/main/java/com/buildwithoutreason/villagersalive/data/Personality.java) as a personal-space distance, a sociability multiplier and a set of traits such as `DISAPPROVES_OF_NOISE`, `SHY` or `GENEROUS`. Behaviors check traits, never personality names.
-
-### Seeing a personality
-
-Crouch and look at a villager within six blocks to see a short burst of particles above its head. This works even while it is working, but not while it sleeps. There is no text or label; the particle is the hint.
+Crouch and look at a villager within six blocks to see a short burst of particles above its head that hints at its personality. There is no text or label; the particle is the hint.
 
 | Personality | Particle |
 | --- | --- |
@@ -53,9 +61,9 @@ Crouch and look at a villager within six blocks to see a short burst of particle
 | Social | Green sparkles |
 | Lonely | Falling drops |
 
-## Behaviors
+### Behaviors
 
-| Area | Implemented behavior |
+| Area | What villagers do |
 | --- | --- |
 | Baby imitation | Copies player jumps, crouching and changes in gaze. Nearby babies may join jump/crouch imitation. |
 | Baby attention | Occasionally follows players for a few seconds. Repeated interactions can draw a baby closer. |
@@ -80,11 +88,32 @@ Crouch and look at a villager within six blocks to see a short burst of particle
 | Expressions | Vanilla particles and villager sounds accompany some reactions: hearts near familiar players, sparkles between friends, a "no" and an angry cloud when disapproving, splashes when startled, chatter during conversations, notes and a cheer at sunrise. Controlled by `PARTICLES` and `SOUNDS`. |
 | Gifts (opt-in) | With `GIFTS` enabled, a friendly, playful or social villager may walk over and toss a flower or apple to a player whose familiarity has reached `giftFamiliarity`, at most once per `giftCooldownTicks` per player. Gifts are never emeralds, trade items or anything villagers collect themselves. Off by default. |
 
-A follow usually lasts at most **five seconds**. Default actions last **two to five seconds**, with an additional **eight to twenty seconds** of cooldown. An action also ends if its target leaves, becomes invalid, or vanilla AI needs the villager. Nearby players do not guarantee a reaction.
+A follow usually lasts at most **five seconds**. Actions last **two to five seconds**, followed by **eight to twenty seconds** of cooldown. An action also ends if its target leaves or vanilla needs the villager. A nearby player never guarantees a reaction.
 
-The optional client crouching pose uses the server's vanilla sneaking flag and adds no gameplay logic. Disable `SNEAK_ANIMATION` on clients if another mod controls villager poses.
+## Download
 
-## Configuration
+Get the mod from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/villagers-are-alive/files/all) or from this repository's [Releases](https://github.com/DafiO999/villagers-are-alive/releases). Pick the jar for your Minecraft version and mod loader: [Fabric](https://fabricmc.net/) or [NeoForge](https://neoforged.net/).
+
+| Minecraft | Fabric | NeoForge | Java |
+|---|:---:|:---:|:---:|
+| 1.21, 1.21.1 – 1.21.11 | ✓ (Loader 0.16.14+) | ✓ (21.0 – 21.11) | 21 |
+| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | ✓ (Loader 0.19.3+) | ✓ (26.1 – 26.3) | 25 |
+
+Every jar is for one Minecraft version and one mod loader, named `villagersalive-<version>+mc<minecraft>-<loader>.jar`, for example `villagersalive-<version>+mc26.3-fabric.jar`. Each declares exactly its Minecraft version, so the mod loader refuses to load it on any other. Up to 1.2.0 the mod came as two jars, one for Minecraft 1.21 to 1.21.11 and one for 26.x, each for both loaders.
+
+Fabric API is not required.
+
+## Usage
+
+Put the jar in the `mods` folder of your instance or server. On a server, the server makes every decision, and players can join without the mod; with it installed on their client they also see the small crouching pose of baby villagers.
+
+Saved data lives under `VillagersAlive` in each villager. To look at it with operator permissions:
+
+```mcfunction
+/data get entity @e[type=minecraft:villager,sort=nearest,limit=1] VillagersAlive
+```
+
+### Configuration
 
 The first launch creates **`config/villagersalive.json`** in the Minecraft instance or server directory. Saved edits apply within about five seconds, without a restart, while villagers are loaded. An edit that is not valid JSON is logged and ignored; the previous settings stay active. A complete example is in [config/villagersalive.example.json](config/villagersalive.example.json).
 
@@ -146,63 +175,47 @@ Familiarity grows at most once per minute of ordinary visible visits. Deliberate
 
 Unknown or missing switches use their defaults, so `GIFTS` stays off unless it is set to `true`. `PLAYER_APPROACH` controls friendly and lonely villagers walking over to players; in 1.0.0 that was part of `OBSERVE_ACTIVITIES`. Numeric settings are clamped to safe ranges. Invalid JSON is logged and preserved; that launch uses safe defaults. Lower `reactionChance` and `interactionChance` for quieter villages. Raise `observationIntervalTicks` or lower the decision and interaction limits for busy servers.
 
-## Performance and compatibility
+## Compatibility
 
-- One shared implementation, two loader entry points. No added runtime libraries or Fabric API requirement.
+Villagers Are Alive! works in single player and on dedicated servers, needs nothing but its mod loader, and adds no blocks, items, registries or network messages.
+
+Vanilla `WORK`, `REST`, panic, raids, hiding, trading, breeding, hostile sensors and existing walk targets take priority. Ambient navigation uses the vanilla navigator, and any replacement vanilla path wins. The mod does not replace the villager Brain or write its walk-target memories. Mods that replace villager classes or Brains, or change the same methods, may need testing together.
+
+### Performance
+
 - Idle per-tick work is a few state/scheduling checks. Nearby entity scans are staggered and globally budgeted; no world-wide entity scans, chunk loads, block searches, async world access or custom pathfinder.
 - Each scheduled observation uses one local entity query, reused by all behavior branches. At most 24 visible neighboring villagers are retained for social decisions.
 - Active actions update at ten-tick intervals and only repath at most once per second. Villager/player memories, nearby event queues and active interaction bookkeeping are bounded.
 - Events expire after ten seconds; repeated building/jumping activity is coalesced. Per-level bookkeeping uses weak keys and never retains the level through its values.
 - The interaction cap counts ongoing actors within a configurable radius, rather than relying on generated village IDs or village-wide entity searches. Dense overlapping settlements share that local budget.
-- Vanilla `WORK`, `REST`, panic, raids, hiding, trading, breeding, hostile sensors and existing walk targets take priority. Ambient navigation uses the vanilla navigator, and any replacement vanilla path wins. The mod does not replace the villager Brain or write its walk-target memories.
-- Other mods that replace villager classes/Brains or modify the same mixin targets may need compatibility testing. There is no hard performance guarantee for every modpack; headless tests verify logic, not large-server tick-time benchmarks.
+- There is no hard performance guarantee for every modpack: the automated tests check behavior, not tick times on large servers.
 
-## Build and verify
+## Building from source
 
-The Gradle wrapper is included. Gradle itself runs on Java 25; Gradle toolchains select Java 21 for 1.21.x targets and Java 25 for 26.x targets, downloading them if needed. Run from the project directory (on Windows use `gradlew.bat`):
-
-```bash
-./gradlew dist
-```
+You need Java 21 and 25; Gradle runs on Java 25 and downloads missing toolchains. The Gradle wrapper is included.
 
 ```bash
-./gradlew gameTests smokeTests
+./gradlew build
 ```
-
-`dist` builds all 34 JARs, runs the unit tests and collects everything into `dist/`: the JARs under `dist/mods/`, plus the example configuration, README, license and CurseForge files. To work on a few targets at a time, which is much faster, limit the build to particular Minecraft versions or loaders:
 
 ```bash
-./gradlew dist gameTests -Ptargets=1.21.1,26.3 -Ploaders=fabric
+./gradlew releaseJars
 ```
 
-Individual tasks are named after the target, for example `:fabric:1.21.11:runGameTestServer`, `:neoforge:26.2:build` or `:fabric:1.21.1:runSmokeServer`.
-
-- **Unit tests** (33, run on every Fabric target by `build`) cover personality distribution and traits, configuration validation, opt-in defaults and preservation, bounded memories and relationships, familiarity decay, gift cooldowns, distrust expiry, and NBT persistence, including loading older saves and remembering mentors.
-- **Game tests** (22, run on every Fabric and NeoForge target by `gameTests`) run real servers to check the mixins, entity save/load, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship, and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API. Each test runs alone in its own batch, because villagers hear each other's events from 64 blocks away, and its villagers make this mod's decisions only when the test asks for one.
-- **Smoke tests** (`smokeTests`) boot each Fabric server far enough to initialize its settings, without starting a world.
-
-Neither test server accepts the Minecraft EULA. Graphical animation appearance and natural long-term village pacing still benefit from playtesting in the intended modpack.
-
-To inspect saved data with operator permissions:
-
-```mcfunction
-/data get entity @e[type=minecraft:villager,sort=nearest,limit=1] VillagersAlive
+```bash
+./gradlew :fabric:26.3:runClient -Ptargets=26.3 -Ploaders=fabric
 ```
 
-### Releases
+`build` compiles every target and runs the unit tests. `releaseJars` copies one jar per Minecraft version and loader to `build/release/`. Limit any task to some Minecraft versions or one loader with `-Ptargets=1.21.1,26.3` and `-Ploaders=fabric`, which is much faster.
 
-Run `./gradlew distShared` to build the two shared JARs for CurseForge. Find them in `dist-shared/mods/` alongside the release notes in `dist-shared/`.
-
-[.github/workflows/build.yml](.github/workflows/build.yml) builds and tests every Minecraft version in parallel on each push. Pushing a tag such as `v1.2.0` that matches `mod_version` in `gradle.properties` also creates a GitHub release with all 34 JARs and the example configuration attached.
-
-## Development
+### Project layout
 
 | Path | Contents |
 | --- | --- |
 | `common/src/main` | All gameplay code, mixins and the shared resources. |
 | `common/src/test`, `common/src/gametest` | Unit tests and loader-independent game tests. |
 | `fabric/src`, `neoforge/src` | Loader entry points, metadata templates and game-test registration. |
-| `versions/<minecraft>/version.properties` | One build target per Minecraft version: Java version, Fabric API (tests only), NeoForge version and range. |
+| `versions/<minecraft>/version.properties` | One Minecraft version, built for both loaders: Java version, Fabric API (tests only), NeoForge version and range. |
 | `buildSrc` | The source preprocessor. |
 
 ### Version-specific code
@@ -230,12 +243,26 @@ Most differences are kept in [compat/Compat.java](common/src/main/java/com/build
 | 26.1 | Minecraft ships unobfuscated (Fabric targets use the non-remapping Loom plugin) and requires Java 25; day time comes from the world clock. |
 | 26.2 | Entity type constants moved from `EntityType` to `EntityTypes`. |
 
+### Testing
+
+```bash
+./gradlew build gameTests smokeTests -Ptargets=1.21.1,26.3
+```
+
+- **Unit tests** (run by `build` on every Fabric target) cover personality distribution and traits, configuration validation, opt-in defaults, bounded memories and relationships, familiarity decay, gift cooldowns, distrust expiry, and saved data, including loading older saves.
+- **Game tests** (`gameTests`, every target on both loaders) run real servers to check the mixins, saving and loading, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API. Each test runs alone in its own batch, because villagers hear each other's events from 64 blocks away, and its villagers make this mod's decisions only when the test asks for one.
+- **Smoke tests** (`smokeTests`) boot each Fabric server far enough to initialize its settings.
+- CI runs all of them on every Minecraft version, five versions at a time, for every pull request and every push to `main`. A job that fails on a download runs once more after a minute. For `v*` tags it publishes the jars on GitHub Releases and uploads them to CurseForge.
+
+Neither test server accepts the Minecraft EULA. How behaviors look and how often they happen in a real village still need playtesting in the game.
+
 ### Adding a Minecraft version
 
 1. Create `versions/<minecraft>/version.properties` by copying the nearest version, then set the Fabric API, NeoForge version and NeoForge range.
-2. Run `./gradlew dist gameTests smokeTests -Ptargets=<minecraft>`.
+2. Run `./gradlew build gameTests smokeTests -Ptargets=<minecraft>`.
 3. Fix whatever fails with a directive, preferably in one of the compat classes.
-4. Check the mixin targets against that version's Minecraft classes. In particular, the client-only model mixin is not exercised by the server tests.
+4. Check the mixin targets against that version's Minecraft classes. The client-only model mixin is not exercised by the server tests.
+5. Add the version to the Download table above and to `MINECRAFT` in `.github/scripts/test_curseforge_upload.py`.
 
 ### Adding a behavior
 
@@ -243,6 +270,22 @@ Most differences are kept in [compat/Compat.java](common/src/main/java/com/build
 2. If personalities should differ, add a trait to [Personality.java](common/src/main/java/com/buildwithoutreason/villagersalive/data/Personality.java) and list it on the relevant personalities.
 3. Add the logic to the matching stage in `behavior/`. [BehaviorEngine](common/src/main/java/com/buildwithoutreason/villagersalive/behavior/BehaviorEngine.java) runs fear first, then events, players, world, social and ambient; the first stage that starts something ends the decision. Start every action through `Actions.start` or `Actions.watch`, which enforce cooldowns, interaction limits and vanilla priority.
 4. If the behavior saves data, extend `VillagerState.write`/`read`, raise `DATA_VERSION` and add a migration unit test.
-5. Add a game test to `VillageTests.ALL` and register it in both adapters, in a batch of its own. On Fabric that also takes an empty test environment in `fabric/src/gametest/resources/data/villagersalive_tests/test_environment/`. Then update this README, the example configuration and the release notes.
+5. Add a game test to `VillageTests.ALL` and register it in both adapters, in a batch of its own. On Fabric that also takes an empty test environment in `fabric/src/gametest/resources/data/villagersalive_tests/test_environment/`. Then update this README and the example configuration.
 
 The build uses Mojang's mappings with [Fabric Loom](https://docs.fabricmc.net/develop/loom/) and [NeoForge ModDevGradle](https://github.com/neoforged/ModDevGradle). No Architectury runtime, networking framework or configuration library is needed.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start, and report security problems as described in [SECURITY.md](SECURITY.md).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## AI disclosure
+
+The mod is developed with the help of AI tools, and its project icon was made with an image generator. Every screenshot on this page was taken in the game.
+
+## License
+
+[MIT](LICENSE) © 2026 BuildWithoutReason

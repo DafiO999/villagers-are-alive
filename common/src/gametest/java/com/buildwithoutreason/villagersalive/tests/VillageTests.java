@@ -258,9 +258,11 @@ public final class VillageTests {
         BehaviorEngine.state(host).personality = Personality.SOCIAL;
         BehaviorEngine.state(guest).personality = Personality.FRIENDLY;
         deterministic(helper, 60, () -> {
-            free(host, Activity.IDLE);
-            free(guest, Activity.IDLE);
-            ready(host);
+            // Vanilla AI keeps walking them between tries; put them back within sight of each other.
+            place(helper, host, 2, 2);
+            place(helper, guest, 4, 2);
+            resetForDecision(guest);
+            resetForDecision(host);
             BehaviorEngine.tick(host);
             Bond mine = BehaviorEngine.state(host).existingBond(guest.getUUID());
             Bond theirs = BehaviorEngine.state(guest).existingBond(host.getUUID());
@@ -530,6 +532,13 @@ public final class VillageTests {
 
     private static void floor(GameTestHelper helper) {
         for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    }
+
+    /** Puts a villager back on the test floor at a fixed spot, standing still. */
+    private static void place(GameTestHelper helper, Villager villager, int x, int z) {
+        villager.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(x, 1, z))));
+        villager.setDeltaMovement(Vec3.ZERO);
+        villager.setOnGround(true);
     }
 
     /** Frees a villager from vanilla movement for one tick so that only this mod's decision is tested. */

@@ -1,0 +1,92 @@
+name: Bug report
+description: Something doesn't work, crashes, or villagers behave wrongly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Find a village with children
+        2. Jump next to a baby villager
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: Villagers Are Alive! version
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: minecraft-version
+    attributes:
+      label: Minecraft version
+      placeholder: "1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - Fabric
+        - NeoForge
+    validations:
+      required: true
+  - type: input
+    id: loader-version
+    attributes:
+      label: Mod loader version
+      placeholder: "0.16.14"
+    validations:
+      required: true
+  - type: dropdown
+    id: side
+    attributes:
+      label: Where it happens
+      options:
+        - Single player
+        - Dedicated server
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Changed settings
+      description: Any settings you changed in `config/villagersalive.json`.
+      render: json
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods
+      description: Especially mods that change villagers, their AI or their models.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or crash report
+      description: Paste `logs/latest.log` or the crash report, or upload it to https://mclo.gs and paste the link.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or video
+      description: A short clip helps most for behavior that looks wrong.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: The bug still happens on the latest version of the mod.
+          required: true
