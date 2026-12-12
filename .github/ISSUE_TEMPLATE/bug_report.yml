@@ -23,7 +23,7 @@ body:
     id: mod-version
     attributes:
       label: Villagers Are Alive! version
-      placeholder: "1.2.0"
+      placeholder: "1.2.1"
     validations:
       required: true
   - type: input
