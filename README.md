@@ -252,7 +252,7 @@ Most differences are kept in [compat/Compat.java](common/src/main/java/com/build
 - **Unit tests** (run by `build` on every Fabric target) cover personality distribution and traits, configuration validation, opt-in defaults, bounded memories and relationships, familiarity decay, gift cooldowns, distrust expiry, and saved data, including loading older saves.
 - **Game tests** (`gameTests`, every target on both loaders) run real servers to check the mixins, saving and loading, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API. Each test runs alone in its own batch, because villagers hear each other's events from 64 blocks away, and its villagers make this mod's decisions only when the test asks for one.
 - **Smoke tests** (`smokeTests`) boot each Fabric server far enough to initialize its settings.
-- CI runs all of them on every Minecraft version for every pull request and every push to `main`. For `v*` tags it publishes the jars on GitHub Releases and uploads them to CurseForge.
+- CI runs all of them on every Minecraft version, five versions at a time, for every pull request and every push to `main`. A job that fails on a download runs once more after a minute. For `v*` tags it publishes the jars on GitHub Releases and uploads them to CurseForge.
 
 Neither test server accepts the Minecraft EULA. How behaviors look and how often they happen in a real village still need playtesting in the game.
 
