@@ -10,6 +10,7 @@ logs/
 # Generated per target by settings.gradle
 versions/*/fabric/
 versions/*/neoforge/
+versions/*/forge/
 
 # Local Xvfb and other tools for the hidden client
 .tools

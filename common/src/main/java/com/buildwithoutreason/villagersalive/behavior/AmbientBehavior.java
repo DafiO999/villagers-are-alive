@@ -20,7 +20,7 @@ final class AmbientBehavior implements Behavior {
         Villager v = c.villager;
         VillagerState s = c.state;
         Observation o = c.observation;
-        Villager nearest = o.villagers.isEmpty() ? null : o.villagers.getFirst();
+        Villager nearest = o.villagers.isEmpty() ? null : o.villagers.get(0);
         if (c.is(SHY) && o.villagers.size() >= 4 && enabled(PERSONAL_SPACE)) {
             Vec3 center = Vec3.ZERO;
             for (Villager neighbor : o.villagers) center = center.add(neighbor.position());

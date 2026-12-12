@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.ToLongFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class VillagerState {
@@ -146,7 +147,7 @@ public final class VillagerState {
     public void read(CompoundTag tag) {
         personality = Personality.parse(Nbt.getString(tag, "Personality"));
         mentorCandidate = Nbt.getUuid(tag, "Mentor");
-        mentorLessons = mentorCandidate == null ? 0 : Math.clamp(Nbt.getInt(tag, "MentorLessons", 1), 1, LESSONS_TO_BOND);
+        mentorLessons = mentorCandidate == null ? 0 : Mth.clamp(Nbt.getInt(tag, "MentorLessons", 1), 1, LESSONS_TO_BOND);
         nextMentorGreeting = mentor() == null ? 0 : Math.max(0, Nbt.getLong(tag, "NextMentorGreeting", 0));
         players.clear();
         bonds.clear();
@@ -156,8 +157,8 @@ public final class VillagerState {
             UUID id = Nbt.getUuid(item, "Player");
             if (id == null) continue;
             PlayerMemory memory = new PlayerMemory();
-            memory.familiarity = Math.clamp(Nbt.getInt(item, "Familiarity", 0), 0, 100);
-            memory.attention = Math.clamp(Nbt.getInt(item, "Attention", 0), 0, 5);
+            memory.familiarity = Mth.clamp(Nbt.getInt(item, "Familiarity", 0), 0, 100);
+            memory.attention = Mth.clamp(Nbt.getInt(item, "Attention", 0), 0, 5);
             memory.lastSeen = Nbt.getLong(item, "LastSeen", 0);
             memory.lastVisit = Nbt.getLong(item, "LastVisit", memory.lastVisit);
             memory.lastInteraction = Nbt.getLong(item, "LastInteraction", memory.lastInteraction);
@@ -174,7 +175,7 @@ public final class VillagerState {
             UUID id = Nbt.getUuid(item, "Villager");
             if (id == null) continue;
             Bond bond = new Bond();
-            bond.affinity = Math.clamp(Nbt.getInt(item, "Affinity", 0), -Bond.MAX, Bond.MAX);
+            bond.affinity = Mth.clamp(Nbt.getInt(item, "Affinity", 0), -Bond.MAX, Bond.MAX);
             bond.lastSeen = Nbt.getLong(item, "LastSeen", 0);
             bonds.put(id, bond);
         }

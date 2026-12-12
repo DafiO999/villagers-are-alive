@@ -7,8 +7,8 @@
 <p align="center">
   <a href="https://github.com/DafiO999/villagers-are-alive/actions/workflows/build.yml"><img alt="Build" src="https://github.com/DafiO999/villagers-are-alive/actions/workflows/build.yml/badge.svg"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/villagers-are-alive"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-download-F16436?logo=curseforge&logoColor=white"></a>
-  <img alt="Minecraft 1.21 – 26.3" src="https://img.shields.io/badge/Minecraft-1.21%20%E2%80%93%2026.3-62B47A">
-  <img alt="Fabric and NeoForge" src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-E68C37">
+  <img alt="Minecraft 1.20.1 – 26.3" src="https://img.shields.io/badge/Minecraft-1.20.1%20%E2%80%93%2026.3-62B47A">
+  <img alt="Fabric, Forge and NeoForge" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge%20%7C%20NeoForge-E68C37">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -92,14 +92,17 @@ A follow usually lasts at most **five seconds**. Actions last **two to five seco
 
 ## Download
 
-Get the mod from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/villagers-are-alive/files/all) or from this repository's [Releases](https://github.com/DafiO999/villagers-are-alive/releases). Pick the jar for your Minecraft version and mod loader: [Fabric](https://fabricmc.net/) or [NeoForge](https://neoforged.net/).
+Get the mod from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/villagers-are-alive/files/all) or from this repository's [Releases](https://github.com/DafiO999/villagers-are-alive/releases). Pick the jar for your Minecraft version and mod loader: [Fabric](https://fabricmc.net/), [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/).
 
-| Minecraft | Fabric | NeoForge | Java |
-|---|:---:|:---:|:---:|
-| 1.21, 1.21.1 – 1.21.11 | ✓ (Loader 0.16.14+) | ✓ (21.0 – 21.11) | 21 |
-| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | ✓ (Loader 0.19.3+) | ✓ (26.1 – 26.3) | 25 |
+| Minecraft | Fabric | Forge | NeoForge | Java |
+|---|:---:|:---:|:---:|:---:|
+| 1.20.1 | ✓ (Loader 0.16.14+) | ✓ (47) | | 17 |
+| 1.21.1 | ✓ (Loader 0.16.14+) | ✓ (52) | ✓ (21.1.200+) | 21 |
+| 26.1.2 | ✓ (Loader 0.19.3+) | ✓ (64) | ✓ (26.1.2) | 25 |
+| 26.2 | ✓ (Loader 0.19.3+) | ✓ (65) | ✓ (26.2) | 25 |
+| 26.3 | ✓ (Loader 0.19.3+) | ✓ (66) | ✓ (26.3) | 25 |
 
-Every jar is for one Minecraft version and one mod loader, named `villagersalive-<version>+mc<minecraft>-<loader>.jar`, for example `villagersalive-<version>+mc26.3-fabric.jar`. Each declares exactly its Minecraft version, so the mod loader refuses to load it on any other. Up to 1.2.0 the mod came as two jars, one for Minecraft 1.21 to 1.21.11 and one for 26.x, each for both loaders.
+Every jar is for one Minecraft version and one mod loader, named `villagersalive-<version>+mc<minecraft>-<loader>.jar`, for example `villagersalive-<version>+mc26.3-fabric.jar`. Each declares exactly its Minecraft version, so the mod loader refuses to load it on any other. Up to 1.2.0 the mod came as two jars, one for Minecraft 1.21 to 1.21.11 and one for 26.x, each for Fabric and NeoForge. Since then it targets the same Minecraft versions and loaders as [Better World Generation](https://github.com/DafiO999/minecraftbetterworldgen): 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3.
 
 Fabric API is not required.
 
@@ -192,7 +195,7 @@ Vanilla `WORK`, `REST`, panic, raids, hiding, trading, breeding, hostile sensors
 
 ## Building from source
 
-You need Java 21 and 25; Gradle runs on Java 25 and downloads missing toolchains. The Gradle wrapper is included.
+You need Java 17, 21 and 25; Gradle runs on Java 25 and downloads missing toolchains. The Gradle wrapper is included.
 
 ```bash
 ./gradlew build
@@ -214,8 +217,8 @@ You need Java 21 and 25; Gradle runs on Java 25 and downloads missing toolchains
 | --- | --- |
 | `common/src/main` | All gameplay code, mixins and the shared resources. |
 | `common/src/test`, `common/src/gametest` | Unit tests and loader-independent game tests. |
-| `fabric/src`, `neoforge/src` | Loader entry points, metadata templates and game-test registration. |
-| `versions/<minecraft>/version.properties` | One Minecraft version, built for both loaders: Java version, Fabric API (tests only), NeoForge version and range. |
+| `fabric/src`, `forge/src`, `neoforge/src` | Loader entry points, metadata templates and game-test registration. |
+| `versions/<minecraft>/version.properties` | One Minecraft version: the loaders it is built for, Java version, Fabric API (tests only), and each loader's version and range. |
 | `buildSrc` | The source preprocessor. |
 
 ### Version-specific code
@@ -230,12 +233,13 @@ return villager.getVillagerData().getProfession() != VillagerProfession.NONE;
 //#endif
 ```
 
-Lines in the selected branch lose their `//$ ` prefix; other branches become blank lines, so compiler errors keep their original line numbers. Conditions can compare `MC` with `>=`, `>`, `<=`, `<`, `==` or `!=`, test `FABRIC` or `NEOFORGE`, and combine terms with `!`, `&&` and `||`. Write the 1.21.1 branch as plain code so editors still understand the file.
+Lines in the selected branch lose their `//$ ` prefix; other branches become blank lines, so compiler errors keep their original line numbers. Conditions can compare `MC` with `>=`, `>`, `<=`, `<`, `==` or `!=`, test `FABRIC`, `FORGE` or `NEOFORGE`, and combine terms with `!`, `&&` and `||`. Write the 1.21.1 branch as plain code so editors still understand the file.
 
 Most differences are kept in [compat/Compat.java](common/src/main/java/com/buildwithoutreason/villagersalive/compat/Compat.java), [compat/Nbt.java](common/src/main/java/com/buildwithoutreason/villagersalive/compat/Nbt.java) and [TestCompat.java](common/src/gametest/java/com/buildwithoutreason/villagersalive/tests/TestCompat.java). The rest are imports of classes that moved in 1.21.11 or 26.2, plus mixin signatures. These are the API changes the mod depends on:
 
 | From | Change |
 | --- | --- |
+| 1.21 | Jukeboxes play songs through `JukeboxSongPlayer`; items keep data in components; Java 21. |
 | 1.21.2 | `LivingEntity.hurt` became `hurtServer`; villager models receive a render state. |
 | 1.21.5 | NBT getters return optionals; professions became registry holders; game tests are registry-based. |
 | 1.21.6 | Entities save through `ValueOutput` and `ValueInput` instead of `CompoundTag`. |
@@ -250,19 +254,19 @@ Most differences are kept in [compat/Compat.java](common/src/main/java/com/build
 ```
 
 - **Unit tests** (run by `build` on every Fabric target) cover personality distribution and traits, configuration validation, opt-in defaults, bounded memories and relationships, familiarity decay, gift cooldowns, distrust expiry, and saved data, including loading older saves.
-- **Game tests** (`gameTests`, every target on both loaders) run real servers to check the mixins, saving and loading, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API. Each test runs alone in its own batch, because villagers hear each other's events from 64 blocks away, and its villagers make this mod's decisions only when the test asks for one.
-- **Smoke tests** (`smokeTests`) boot each Fabric server far enough to initialize its settings.
+- **Game tests** (`gameTests`, every target on Fabric and NeoForge) run real servers to check the mixins, saving and loading, events, interaction limits, behavior cancellation, and social behaviors such as baby imitation, friendship and mentorship. The test bodies live once in `common/src/gametest`; `fabric/src/gametest` and `neoforge/src/gametest` register them with each loader's API. Each test runs alone in its own batch, because villagers hear each other's events from 64 blocks away, and its villagers make this mod's decisions only when the test asks for one.
+- **Smoke tests** (`smokeTests`) boot each Fabric server far enough to initialize its settings, and start a real Forge server that must load the mod, except on 26.2, whose Forge 65.1.7 crashes on any dedicated server. Forge has no game tests here.
 - CI runs all of them on every Minecraft version, five versions at a time, for every pull request and every push to `main`. A job that fails on a download runs once more after a minute. For `v*` tags it publishes the jars on GitHub Releases and uploads them to CurseForge.
 
 Neither test server accepts the Minecraft EULA. How behaviors look and how often they happen in a real village still need playtesting in the game.
 
 ### Adding a Minecraft version
 
-1. Create `versions/<minecraft>/version.properties` by copying the nearest version, then set the Fabric API, NeoForge version and NeoForge range.
+1. Create `versions/<minecraft>/version.properties` by copying the nearest version, then set its `loaders` line and each loader's version and range.
 2. Run `./gradlew build gameTests smokeTests -Ptargets=<minecraft>`.
 3. Fix whatever fails with a directive, preferably in one of the compat classes.
 4. Check the mixin targets against that version's Minecraft classes. The client-only model mixin is not exercised by the server tests.
-5. Add the version to the Download table above and to `MINECRAFT` in `.github/scripts/test_curseforge_upload.py`.
+5. Add the version to the Download table above and to `MATRIX` in `.github/scripts/test_curseforge_upload.py`.
 
 ### Adding a behavior
 
@@ -272,7 +276,7 @@ Neither test server accepts the Minecraft EULA. How behaviors look and how often
 4. If the behavior saves data, extend `VillagerState.write`/`read`, raise `DATA_VERSION` and add a migration unit test.
 5. Add a game test to `VillageTests.ALL` and register it in both adapters, in a batch of its own. On Fabric that also takes an empty test environment in `fabric/src/gametest/resources/data/villagersalive_tests/test_environment/`. Then update this README and the example configuration.
 
-The build uses Mojang's mappings with [Fabric Loom](https://docs.fabricmc.net/develop/loom/) and [NeoForge ModDevGradle](https://github.com/neoforged/ModDevGradle). No Architectury runtime, networking framework or configuration library is needed.
+The build uses Mojang's mappings with [Fabric Loom](https://docs.fabricmc.net/develop/loom/), [ForgeGradle](https://github.com/MinecraftForge/ForgeGradle) and [NeoForge ModDevGradle](https://github.com/neoforged/ModDevGradle), whose legacy plugin also builds Forge 1.20.1. No Architectury runtime, networking framework or configuration library is needed.
 
 ## Contributing
 

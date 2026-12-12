@@ -14,7 +14,6 @@ import com.buildwithoutreason.villagersalive.data.Bond;
 import com.buildwithoutreason.villagersalive.data.Personality;
 import com.buildwithoutreason.villagersalive.data.PlayerMemory;
 import com.buildwithoutreason.villagersalive.data.VillagerState;
-import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -45,11 +44,8 @@ import net.minecraft.world.entity.npc.Villager;
 //#endif
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
@@ -466,7 +462,7 @@ public final class VillageTests {
         helper.setBlock(jukeboxPos, Blocks.JUKEBOX);
         JukeboxBlockEntity jukebox = (JukeboxBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(jukeboxPos));
         long before = sequence(helper, Vec3.atCenterOf(jukebox.getBlockPos()));
-        jukebox.setTheItem(new ItemStack(Items.MUSIC_DISC_CAT));
+        TestCompat.playDisc(jukebox, new ItemStack(Items.MUSIC_DISC_CAT));
         VillageEvents.Event music = VillageEvents.newest(helper.getLevel(), Vec3.atCenterOf(jukebox.getBlockPos()), before, 2);
         check(helper, music != null && music.kind() == VillageEvents.Kind.MUSIC, "A playing jukebox must publish music");
         Villager dancer = helper.spawn(TestCompat.VILLAGER, 2, 1, 2);
@@ -487,9 +483,7 @@ public final class VillageTests {
         child.setAge(-24000);
         VillagerState state = BehaviorEngine.state(child);
         long before = sequence(helper, child);
-        ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
-        FireworkExplosion star = new FireworkExplosion(FireworkExplosion.Shape.SMALL_BALL, IntList.of(0xFFAA00), IntList.of(), false, false);
-        stack.set(DataComponents.FIREWORKS, new Fireworks(0, List.of(star)));
+        ItemStack stack = TestCompat.firework(0xFFAA00);
         Vec3 launch = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(5, 1, 5)));
         helper.getLevel().addFreshEntity(new FireworkRocketEntity(helper.getLevel(), launch.x, launch.y, launch.z, stack));
         deterministic(helper, 100, () -> {

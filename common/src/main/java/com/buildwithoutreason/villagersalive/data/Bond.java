@@ -1,5 +1,7 @@
 package com.buildwithoutreason.villagersalive.data;
 
+import net.minecraft.util.Mth;
+
 /** How one villager feels about a neighbor: shared conversations build affinity, disagreements erode it. */
 public final class Bond {
     public static final int MAX = 20;
@@ -9,7 +11,7 @@ public final class Bond {
     public long lastSeen;
 
     public void change(int amount, long now) {
-        affinity = Math.clamp(affinity + amount, -MAX, MAX);
+        affinity = Mth.clamp(affinity + amount, -MAX, MAX);
         lastSeen = now;
     }
 

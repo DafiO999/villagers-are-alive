@@ -16,7 +16,7 @@ import org.gradle.api.tasks.*
  * </pre>
  *
  * Lines of the selected branch lose a leading {@code //$ } marker; lines of other branches become blank, so
- * compiler line numbers still match the original files. Conditions support MC comparisons, FABRIC, NEOFORGE,
+ * compiler line numbers still match the original files. Conditions support MC comparisons, FABRIC, FORGE, NEOFORGE,
  * {@code !}, {@code &&} and {@code ||}.
  */
 abstract class Preprocess extends DefaultTask {
@@ -98,7 +98,7 @@ abstract class Preprocess extends DefaultTask {
 
     boolean evaluateAtom(String atom, String origin, int number) {
         if (atom.startsWith('!')) return !evaluateAtom(atom.substring(1).trim(), origin, number)
-        if (atom == 'FABRIC' || atom == 'NEOFORGE') return loader.get().equalsIgnoreCase(atom)
+        if (atom == 'FABRIC' || atom == 'FORGE' || atom == 'NEOFORGE') return loader.get().equalsIgnoreCase(atom)
         def match = atom =~ /^MC\s*(>=|<=|==|!=|>|<)\s*([0-9.]+)$/
         if (!match.matches()) throw new IllegalStateException("$origin:$number: cannot evaluate '$atom'")
         int comparison = compare(minecraft.get(), match.group(2))

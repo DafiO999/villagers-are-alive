@@ -3,13 +3,15 @@ plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.19.4' apply false
     id 'net.fabricmc.fabric-loom' version '1.19.4' apply false
     id 'net.neoforged.moddev' version '2.0.148' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148' apply false
+    id 'net.minecraftforge.gradle' version '7.0.42' apply false
 }
 
 /*
  * Layout
  *   common/src/{main,test,gametest}    shared code, resolved per target by the Preprocess task (buildSrc)
- *   fabric/src, neoforge/src           loader entry points and loader-specific test registration
- *   versions/<minecraft>/              one target per Minecraft version; :fabric:<mc> and :neoforge:<mc> live here
+ *   fabric/src, forge/src, neoforge/src  loader entry points and loader-specific test registration
+ *   versions/<minecraft>/              one Minecraft version; :<loader>:<mc> lives here for each loader it lists
  *
  * Every target makes one jar for one Minecraft version on one loader: villagersalive-<version>+mc<minecraft>-<loader>.jar.
  * ./gradlew releaseJars collects them in build/release.
@@ -30,8 +32,17 @@ configure(targets) { Project target ->
     boolean obfuscated = Preprocess.compare(mcVersion, '26.1') < 0
     int javaVersion = props.java_version as int
     boolean fabric = loaderName == 'fabric'
+    boolean forge = loaderName == 'forge'
+    // Forge up to 1.20.1 runs with SRG names: ModDevGradle's legacy plugin reobfuscates the jar and writes the mixin
+    // refmap. Newer Forge runs with Mojang's names and uses ForgeGradle.
+    boolean usesLegacyForge = forge && Preprocess.compare(mcVersion, '1.20.1') <= 0
+    // Forge 26.2 crashes on dedicated servers even with no mods, so no server test can run there.
+    boolean serverTests = props.getProperty("${loaderName}_server_tests", 'true') == 'true'
 
+    apply plugin: 'java-library'
     if (fabric) apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+    else if (usesLegacyForge) apply plugin: 'net.neoforged.moddev.legacyforge'
+    else if (forge) apply plugin: 'net.minecraftforge.gradle'
     else apply plugin: 'net.neoforged.moddev'
 
     group = 'com.buildwithoutreason.villagersalive'
@@ -41,7 +52,13 @@ configure(targets) { Project target ->
         toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
         withSourcesJar()
     }
-    repositories { mavenCentral() }
+    repositories {
+        mavenCentral {
+            // ForgeGradle asks Maven Central before Forge's own repository. Forge's artifacts aren't on Central, and
+            // asking a throttled Central for them (HTTP 429) fails the build instead of moving on.
+            if (forge && !usesLegacyForge) content { excludeGroupByRegex 'net\\.minecraftforge(\\..*)?' }
+        }
+    }
 
     def preprocess = { String name, List<String> directories ->
         tasks.register(name, Preprocess) {
@@ -75,24 +92,34 @@ configure(targets) { Project target ->
     }
     tasks.named('sourcesJar') { dependsOn mainJava, mainResources }
 
-    String mixinJava = javaVersion >= 25 ? 'JAVA_25' : 'JAVA_21'
+    // Forge's Mixin knows no level above JAVA_21; it is a minimum, so 21 also covers the Java 25 targets.
+    String mixinJava = javaVersion >= 21 ? 'JAVA_21' : 'JAVA_17'
     Map<String, String> expansions = [
         version: rootProject.mod_version, minecraft_version: mcVersion, java_version: javaVersion.toString(),
-        neoforge_range: props.neoforge_range, mixin_java: mixinJava,
+        neoforge_range: props.neoforge_range ?: '', forge_range: props.forge_range ?: '', mixin_java: mixinJava,
         minecraft_range: "[${mcVersion}]",
-        fabric_loader_min: obfuscated ? '0.16.14' : '0.19.3'
+        fabric_loader_min: obfuscated ? '0.16.14' : '0.19.3',
+        pack_format_fields: props.pack_format ? "\"pack_format\": ${props.pack_format}"
+            : "\"min_format\": ${props.pack_min_format},\n    \"max_format\": ${props.pack_max_format}"
     ]
     tasks.withType(ProcessResources).configureEach {
         inputs.properties expansions
-        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml', '*.mixins.json']) { expand expansions }
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'pack.mcmeta', '*.mixins.json']) {
+            expand expansions
+        }
     }
     tasks.withType(JavaCompile).configureEach {
         options.release = javaVersion
         options.encoding = 'UTF-8'
     }
     tasks.withType(Jar).configureEach { from(rootProject.file('LICENSE')) }
-    // Obfuscated Fabric targets ship the remapped jar; every other target ships its plain jar.
-    rootProject.tasks.named('releaseJars', Sync) { from(target.tasks.named(fabric && obfuscated ? 'remapJar' : 'jar')) }
+    // Obfuscated Fabric targets ship the remapped jar and Forge 1.20.1 the reobfuscated one; every other target ships
+    // its plain jar.
+    rootProject.tasks.named('releaseJars', Sync) {
+        from(target.tasks.named(fabric && obfuscated ? 'remapJar' : usesLegacyForge ? 'reobfJar' : 'jar'))
+    }
+    // Forge reads mixin configs from the jar's manifest.
+    if (forge) tasks.named('jar', Jar) { manifest.attributes('MixinConfigs': 'villagersalive.mixins.json') }
 
     dependencies {
         testImplementation platform('org.junit:junit-bom:5.11.4')
@@ -138,6 +165,86 @@ configure(targets) { Project target ->
                 }
             }
         }
+    } else if (forge) {
+        if (usesLegacyForge) {
+            legacyForge {
+                version = "${mcVersion}-${props.forge_version}"
+                mods { villagersalive { sourceSet sourceSets.main } }
+                runs {
+                    server { server(); programArgument '--nogui'; gameDirectory = project.file('build/smoke-server') }
+                }
+            }
+            mixin {
+                add sourceSets.main, 'villagersalive.refmap.json'
+                config 'villagersalive.mixins.json'
+            }
+            dependencies { annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
+        } else {
+            repositories {
+                minecraft.mavenizer(it)
+                maven fg.forgeMaven
+                maven fg.minecraftLibsMaven
+            }
+            minecraft {
+                if (obfuscated) mappings channel: 'official', version: mcVersion
+                runs {
+                    // Forge reads mixin configs from jar manifests; development runs load classes, not the jar.
+                    configureEach { args '--mixin.config', 'villagersalive.mixins.json' }
+                    register('server') {
+                        workingDir = project.layout.projectDirectory.dir('build/smoke-server')
+                        args '--nogui'
+                    }
+                }
+            }
+            dependencies { implementation minecraft.dependency("net.minecraftforge:forge:${mcVersion}-${props.forge_version}") }
+            // Forge's development runs treat each output folder as its own mod: mods.toml and the classes must share one.
+            sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory.get().asFile
+        }
+        // Forge targets have no game tests; the shared logic is tested on Fabric and NeoForge. Their smoke test starts
+        // a real server, which must load the mod, and stops it.
+        sourceSets.gametest.java.srcDirs = []
+        sourceSets.gametest.resources.srcDirs = []
+        sourceSets.test.java.srcDirs = []
+        tasks.named('test') { enabled = false }
+        if (serverTests) {
+            File directory = project.file('build/smoke-server')
+            File log = new File(directory, 'logs/latest.log')
+            String projectPath = project.projectDir.absolutePath
+            tasks.register('runSmokeServer') {
+                description = 'Starts a real Forge server with the mod, stops it once it is up and checks that the mod loaded.'
+                dependsOn 'runServer'
+                doLast {
+                    String text = log.file ? log.text : ''
+                    if (!text.contains('Villagers Are Alive! enabled') || !text.contains('Done (')) {
+                        throw new GradleException("The Forge server did not start with the mod; see $log")
+                    }
+                }
+            }
+            // Forge's development launcher ignores console input, so a watcher stops the server once its log says it
+            // has started, as Ctrl+C would. The exit code of a stopped server says nothing; runSmokeServer reads the log.
+            tasks.matching { it.name == 'runServer' }.configureEach { JavaExec run ->
+                run.ignoreExitValue = true
+                run.doFirst {
+                    directory.mkdirs()
+                    new File(directory, 'eula.txt').text = 'eula=true\n'
+                    new File(directory, 'server.properties').text = 'level-type=minecraft\\:flat\nonline-mode=false\n'
+                    log.delete()
+                    Thread.startDaemon('villagersalive-smoke-stop') {
+                        long deadline = System.currentTimeMillis() + 300_000
+                        while (true) {
+                            sleep 500
+                            boolean started = log.file && log.text.contains('Done (')
+                            if (!started && System.currentTimeMillis() < deadline) continue
+                            def servers = ProcessHandle.current().descendants().filter {
+                                it.info().commandLine().orElse('').contains(projectPath)
+                            }.toList()
+                            if (servers.isEmpty()) break
+                            servers.each { it.destroy() }
+                        }
+                    }
+                }
+            }
+        }
     } else {
         neoForge {
             version = props.neoforge_version
@@ -165,10 +272,13 @@ configure(targets) { Project target ->
 
 tasks.register('gameTests') {
     description = 'Runs the in-game test suite on every Fabric and NeoForge target.'
-    targets.each { dependsOn "${it.path}:runGameTestServer" }
+    targets.findAll { it.parent.name != 'forge' }.each { dependsOn "${it.path}:runGameTestServer" }
 }
 
 tasks.register('smokeTests') {
-    description = 'Boots each Fabric target far enough to initialize server settings.'
-    targets.findAll { it.parent.name == 'fabric' }.each { dependsOn "${it.path}:runSmokeServer" }
+    description = 'Boots each Fabric target far enough to initialize server settings, and starts and stops a real Forge server.'
+    targets.findAll { it.parent.name != 'neoforge' }.each { target ->
+        def smoke = target.tasks.findByName('runSmokeServer')
+        if (smoke != null || target.parent.name == 'fabric') dependsOn "${target.path}:runSmokeServer"
+    }
 }

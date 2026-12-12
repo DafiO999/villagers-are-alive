@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
+import net.minecraft.util.Mth;
 import static com.buildwithoutreason.villagersalive.data.Personality.Trait.*;
 
 /**
@@ -90,11 +91,11 @@ public enum Personality {
 
     public static Personality choose(Map<String, Integer> weights, IntUnaryOperator random) {
         int total = 0;
-        for (Personality p : values()) total += Math.clamp(weights.getOrDefault(p.name(), 1), 0, 10000);
+        for (Personality p : values()) total += Mth.clamp(weights.getOrDefault(p.name(), 1), 0, 10000);
         if (total == 0) return values()[random.applyAsInt(values().length)];
         int choice = random.applyAsInt(total);
         for (Personality p : values()) {
-            choice -= Math.clamp(weights.getOrDefault(p.name(), 1), 0, 10000);
+            choice -= Mth.clamp(weights.getOrDefault(p.name(), 1), 0, 10000);
             if (choice < 0) return p;
         }
         return FRIENDLY;
