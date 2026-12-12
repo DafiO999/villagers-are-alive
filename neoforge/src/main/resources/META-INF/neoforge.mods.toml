@@ -12,18 +12,18 @@ description='''Subtle villager personalities, playful children, and village life
 displayTest="IGNORE_ALL_VERSION"
 
 [[mixins]]
-config="villagersalive.mixins.json"
+config="${mixin_config}"
 
 [[dependencies.villagersalive]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.200,21.2)"
+versionRange="${neoforge_range}"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.villagersalive]]
 modId="minecraft"
 type="required"
-versionRange="[1.21.1]"
+versionRange="${minecraft_range}"
 ordering="NONE"
 side="BOTH"

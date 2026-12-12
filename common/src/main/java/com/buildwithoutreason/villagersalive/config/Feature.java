@@ -11,5 +11,20 @@ public enum Feature {
     ADULT_PLAY, SEEK_SAFETY, LEARNING, CHILD_DISTURBANCE,
     FAMILIARITY, DISTRUST, AMBIENT_GLANCES, EVENT_HEAD_TURNS, OBSERVE_ACTIVITIES,
     PAUSE_TO_WATCH, HEAD_SHAKING, EVENT_GATHERINGS, DESTINATION_CHANGES, ADULT_WANDERING,
-    SNEAK_ANIMATION
+    SNEAK_ANIMATION,
+    // 1.1.0
+    PLAYER_APPROACH, FAMILIARITY_DECAY, RELATIONSHIPS, PARTICLES, SOUNDS, PERSONALITY_HINTS,
+    WEATHER_REACTIONS, TIME_REACTIONS, PET_PLAY, GOLEM_FOLLOWING, TRADER_REACTIONS,
+    // 1.2.0
+    JUKEBOX_DANCING, FIREWORK_REACTIONS, WELCOME_BACK, RAID_HEROES, CURE_GRATITUDE, CHILDHOOD_FRIENDS,
+    MOURNING, EVENING_GATHERINGS, VILLAGE_MENTORS,
+    GIFTS(false);
+
+    private final boolean defaultEnabled;
+
+    Feature() { this(true); }
+    Feature(boolean defaultEnabled) { this.defaultEnabled = defaultEnabled; }
+
+    /** Opt-in features such as gifts, which hand players items, start disabled. */
+    public boolean defaultEnabled() { return defaultEnabled; }
 }

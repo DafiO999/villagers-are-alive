@@ -9,4 +9,18 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 rootProject.name = 'villagers-are-alive'
-include 'fabric', 'neoforge'
+
+// Every folder in versions/ with a version.properties file is a Minecraft target, built for both loaders.
+// Limit a build with -Ptargets=1.21.1,26.3 and/or -Ploaders=fabric.
+def available = file('versions').listFiles().findAll { new File(it, 'version.properties').file }*.name
+def requested = (providers.gradleProperty('targets').getOrElse('')).tokenize(',')*.trim()
+def loaders = (providers.gradleProperty('loaders').getOrElse('fabric,neoforge')).tokenize(',')*.trim()
+(requested ?: available).each { String minecraft ->
+    if (!available.contains(minecraft)) throw new GradleException("No versions/$minecraft/version.properties")
+    loaders.each { String loader ->
+        File directory = file("versions/$minecraft/$loader")
+        directory.mkdirs()
+        include ":$loader:$minecraft"
+        project(":$loader:$minecraft").projectDir = directory
+    }
+}
