@@ -2,6 +2,7 @@ pluginManagement {
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.minecraftforge.net/' }
         gradlePluginPortal()
     }
 }
@@ -10,14 +11,18 @@ plugins {
 }
 rootProject.name = 'villagers-are-alive'
 
-// Every folder in versions/ with a version.properties file is a Minecraft target, built for both loaders.
-// Limit a build with -Ptargets=1.21.1,26.3 and/or -Ploaders=fabric.
+// Every folder in versions/ with a version.properties file is a Minecraft version, built for each loader its
+// `loaders` line names. Limit a build with -Ptargets=1.21.1,26.3 and/or -Ploaders=fabric.
 def available = file('versions').listFiles().findAll { new File(it, 'version.properties').file }*.name
 def requested = (providers.gradleProperty('targets').getOrElse('')).tokenize(',')*.trim()
-def loaders = (providers.gradleProperty('loaders').getOrElse('fabric,neoforge')).tokenize(',')*.trim()
+def onlyLoaders = (providers.gradleProperty('loaders').getOrElse('')).tokenize(',')*.trim()
 (requested ?: available).each { String minecraft ->
     if (!available.contains(minecraft)) throw new GradleException("No versions/$minecraft/version.properties")
-    loaders.each { String loader ->
+    Properties props = new Properties()
+    file("versions/$minecraft/version.properties").withInputStream { props.load(it) }
+    List<String> loaders = (props.loaders ?: '').tokenize(',')*.trim()
+    if (!loaders) throw new GradleException("versions/$minecraft/version.properties: no loaders line")
+    loaders.findAll { !onlyLoaders || onlyLoaders.contains(it) }.each { String loader ->
         File directory = file("versions/$minecraft/$loader")
         directory.mkdirs()
         include ":$loader:$minecraft"

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks the release jars in build/release/ and uploads them to CurseForge.
 
-Every Minecraft version in versions/<minecraft>/ is built for Fabric and for NeoForge, one jar each. Each jar becomes its
-own CurseForge file with a display name, its Minecraft version, its loader, Client and Server, the mods it requires,
+Every Minecraft version in versions/<minecraft>/ is built for each loader its `loaders` line names, one jar each. Each
+jar becomes its own CurseForge file with a display name, its Minecraft version, its loader, Client and Server, the mods it requires,
 and this version's section of CHANGELOG.md as its changelog. Before anything is uploaded, every jar is opened
 to confirm it declares the mod version, Minecraft version and loader it is published for, and nothing else.
 
@@ -46,14 +46,15 @@ class Loader:
     curseforge_tag: str
 
 
-# Every Minecraft version is built for each of these loaders.
+# The loaders a Minecraft version can be built for; each version.properties lists its own.
 LOADERS = {
     "fabric": Loader("fabric", "Fabric", "Fabric"),
+    "forge": Loader("forge", "Forge", "Forge"),
     "neoforge": Loader("neoforge", "NeoForge", "NeoForge"),
 }
 
 # Required dependencies that come with the platform and need no CurseForge relation.
-PLATFORM_DEPENDENCIES = {"minecraft", "java", "neoforge", "fabricloader"}
+PLATFORM_DEPENDENCIES = {"minecraft", "java", "neoforge", "forge", "fabricloader"}
 # Other mods a jar may require, by mod id, with the CurseForge project to mark as a required dependency. The mod needs
 # none today; a new entry here also needs a line in the README's Download section.
 DEPENDENCY_PROJECTS = {}
@@ -92,7 +93,7 @@ def version_key(version):
 
 
 def release_targets(root):
-    """One target per Minecraft version in versions/ and loader, ordered by Minecraft version and loader."""
+    """One target per Minecraft version in versions/ and loader it lists, ordered by Minecraft version and loader."""
     targets = []
     for path in sorted((root / "versions").glob("*/version.properties")):
         props = read_properties(path)
@@ -102,7 +103,13 @@ def release_targets(root):
             raise ReleaseError(f"versions/{name}: no minecraft_version.")
         if minecraft != name:
             raise ReleaseError(f"versions/{name}: minecraft_version is {minecraft}, not {name}.")
-        targets += [Target(f"{minecraft}-{loader}", loader, minecraft) for loader in LOADERS]
+        loaders = [loader.strip() for loader in props.get("loaders", "").split(",") if loader.strip()]
+        if not loaders:
+            raise ReleaseError(f"versions/{name}: no loaders line.")
+        for loader in loaders:
+            if loader not in LOADERS:
+                raise ReleaseError(f"versions/{name}: unknown loader '{loader}'. Add it to LOADERS before releasing it.")
+        targets += [Target(f"{minecraft}-{loader}", loader, minecraft) for loader in loaders]
     if not targets:
         raise ReleaseError("versions/ has no build targets.")
     return sorted(targets, key=lambda t: (version_key(t.minecraft), t.loader))
@@ -151,10 +158,20 @@ def inspect_jar(jar, target, mod_id, version):
     with archive:
         require(archive.testzip() is None, "damaged archive")
         present = DESCRIPTORS & set(archive.namelist())
-        expected = "fabric.mod.json" if target.loader == "fabric" else "META-INF/neoforge.mods.toml"
+        if target.loader == "fabric":
+            expected = "fabric.mod.json"
+        elif target.loader == "neoforge":
+            expected = "META-INF/neoforge.mods.toml"
+        else:
+            expected = "META-INF/mods.toml"
         require(present == {expected}, f"expected only {expected} for {LOADERS[target.loader].display}, "
                                        f"found {', '.join(sorted(present)) or 'no mod descriptor'}")
         text = archive.read(expected).decode("utf-8")
+        if expected == "META-INF/mods.toml":
+            # Without it Forge doesn't load the jar's resources: no icon, and no mixin refmap on 1.20.1.
+            require("pack.mcmeta" in archive.namelist(), "has no pack.mcmeta, which Forge needs to load its resources")
+            manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8") if "META-INF/MANIFEST.MF" in archive.namelist() else ""
+            require("MixinConfigs: villagersalive.mixins.json" in manifest, "its manifest names no mixin config, so Forge would skip the mixins")
 
     if expected == "fabric.mod.json":
         metadata = json.loads(text)

@@ -22,12 +22,17 @@ VERSION = "1.3.0"
 PROJECT = "1764995"
 CHANGELOG = f"# {VERSION}\n\n- New behaviors.\n\n# 1.2.0\n\n- Older notes.\n"
 
-# One jar per Minecraft version and loader, 34 in all.
-MINECRAFT = ["1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9",
-             "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3"]
-LOADERS = ["fabric", "neoforge"]
-CELLS = [(minecraft, loader) for minecraft in MINECRAFT for loader in LOADERS]
-LOADER_NAMES = {"fabric": "Fabric", "neoforge": "NeoForge"}
+# One jar per Minecraft version and loader, 14 in all: the same matrix as Better World Generation.
+MATRIX = {
+    "1.20.1": ["fabric", "forge"],
+    "1.21.1": ["fabric", "forge", "neoforge"],
+    "26.1.2": ["fabric", "forge", "neoforge"],
+    "26.2": ["fabric", "forge", "neoforge"],
+    "26.3": ["fabric", "forge", "neoforge"],
+}
+MINECRAFT = list(MATRIX)
+CELLS = [(minecraft, loader) for minecraft, loaders in MATRIX.items() for loader in loaders]
+LOADER_NAMES = {"fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge"}
 
 
 def jar_file_name(minecraft, loader, version=VERSION):
@@ -41,6 +46,26 @@ def descriptors(minecraft, loader, version=VERSION, declared_minecraft=None):
         return {"fabric.mod.json": json.dumps({
             "schemaVersion": 1, "id": "villagersalive", "version": version,
             "depends": {"fabricloader": ">=0.16.14", "minecraft": declared, "java": ">=21"}})}
+    if loader == "forge":
+        return {"META-INF/mods.toml": f'''modLoader="javafml"
+loaderVersion="[0,)"
+license="MIT"
+
+[[mods]]
+modId="villagersalive"
+version="{version}"
+
+[[dependencies.villagersalive]]
+modId="forge"
+mandatory=true
+versionRange="[52,53)"
+
+[[dependencies.villagersalive]]
+modId="minecraft"
+mandatory=true
+versionRange="[{declared}]"
+''', "pack.mcmeta": '{"pack": {"description": "Villagers Are Alive! resources", "pack_format": 34}}',
+                "META-INF/MANIFEST.MF": "Manifest-Version: 1.0\nMixinConfigs: villagersalive.mixins.json\n"}
     return {"META-INF/neoforge.mods.toml": f'''modLoader="javafml"
 loaderVersion="[4,)"
 license="MIT"
@@ -71,7 +96,7 @@ def write_jar(path, files):
 class FakeCurseForge:
     """Answers like CurseForge's upload API and records every upload."""
 
-    TYPES = [{"id": 6, "slug": "minecraft-1-21"}, {"id": 7, "slug": "minecraft-26-1"},
+    TYPES = [{"id": 5, "slug": "minecraft-1-20"}, {"id": 6, "slug": "minecraft-1-21"}, {"id": 7, "slug": "minecraft-26-1"},
              {"id": 8, "slug": "minecraft-26-2"}, {"id": 9, "slug": "minecraft-26-3"}, {"id": 50, "slug": "bukkit"},
              {"id": 68441, "slug": "modloader"}, {"id": 75208, "slug": "environment"}]
 
@@ -79,7 +104,7 @@ class FakeCurseForge:
         self.token = token
         self.uploads = []
         self.fail_on_upload = fail_on_upload
-        type_of = {name: 6 if name.startswith("1.21") else 7 if name.startswith("26.1") else
+        type_of = {name: 5 if name.startswith("1.20") else 6 if name.startswith("1.21") else 7 if name.startswith("26.1") else
                    8 if name == "26.2" else 9 for name in MINECRAFT}
         versions = [(name, type_id) for name, type_id in type_of.items()]
         versions += [("1.21.1", 50)]  # the same name under another game version type
@@ -125,8 +150,10 @@ class ReleaseTest(unittest.TestCase):
     def add_target(self, minecraft, folder=None):
         target = self.root / "versions" / (folder or minecraft)
         target.mkdir(parents=True)
-        (target / "version.properties").write_text(f"minecraft_version={minecraft}\njava_version=21\n")
-        for loader in LOADERS:
+        loaders = MATRIX.get(minecraft, ["fabric", "neoforge"])
+        (target / "version.properties").write_text(
+            f"minecraft_version={minecraft}\nloaders={','.join(loaders)}\njava_version=21\n")
+        for loader in loaders:
             write_jar(self.jars / jar_file_name(minecraft, loader), descriptors(minecraft, loader))
 
     def run_script(self, *args, **fake_options):
@@ -151,15 +178,15 @@ class ReleaseTest(unittest.TestCase):
 class MatrixTest(ReleaseTest):
     def test_one_target_per_cell_in_release_order(self):
         targets = cf.release_targets(self.root)
-        self.assertEqual(len(targets), 34)
+        self.assertEqual(len(targets), 14)
         self.assertEqual(sorted((t.minecraft, t.loader) for t in targets), sorted(CELLS))
-        self.assertEqual([t.minecraft for t in targets][:4], ["1.21", "1.21", "1.21.1", "1.21.1"])
-        self.assertEqual([t.minecraft for t in targets][-2:], ["26.3"] * 2)
-        self.assertEqual([t.loader for t in targets][-2:], ["fabric", "neoforge"])
+        self.assertEqual([t.minecraft for t in targets][:4], ["1.20.1", "1.20.1", "1.21.1", "1.21.1"])
+        self.assertEqual([t.minecraft for t in targets][-3:], ["26.3"] * 3)
+        self.assertEqual([t.loader for t in targets][-3:], ["fabric", "forge", "neoforge"])
 
     def test_verify_accepts_the_full_matrix(self):
         output = self.run_script("--verify")
-        self.assertIn("34 jars, one per build target.", output)
+        self.assertIn("14 jars, one per build target.", output)
         self.assertIsNone(self.fake, "--verify must not contact CurseForge")
 
     def test_dry_run_shows_every_jar_with_its_name_and_tags(self):
@@ -183,7 +210,7 @@ class MatrixTest(ReleaseTest):
     def test_upload_publishes_each_jar_once_with_its_own_metadata(self):
         self.run_script("--tag", f"v{VERSION}", "--project", PROJECT)
         uploads = {upload["filename"]: upload for upload in self.fake.uploads}
-        self.assertEqual(len(self.fake.uploads), 34)
+        self.assertEqual(len(self.fake.uploads), 14)
         self.assertEqual(set(uploads), {jar_file_name(mc, loader) for mc, loader in CELLS})
         bukkit_1_21_1 = next(v["id"] for v in self.fake.versions if v["gameVersionTypeID"] == 50)
         for minecraft, loader in CELLS:
@@ -204,8 +231,8 @@ class MatrixTest(ReleaseTest):
 
 class FailureTest(ReleaseTest):
     def test_missing_jar(self):
-        (self.jars / jar_file_name("1.21.5", "neoforge")).unlink()
-        self.assert_fails("Missing villagersalive-1.3.0+mc1.21.5-neoforge.jar", "--tag", f"v{VERSION}",
+        (self.jars / jar_file_name("1.21.1", "neoforge")).unlink()
+        self.assert_fails("Missing villagersalive-1.3.0+mc1.21.1-neoforge.jar", "--tag", f"v{VERSION}",
                           "--project", PROJECT)
 
     def test_unexpected_jar(self):
@@ -235,8 +262,29 @@ class FailureTest(ReleaseTest):
         self.assert_fails("expected only fabric.mod.json for Fabric", "--verify")
 
     def test_damaged_jar(self):
-        (self.jars / jar_file_name("1.21.4", "fabric")).write_bytes(b"not a zip")
-        self.assert_fails("villagersalive-1.3.0+mc1.21.4-fabric.jar: not a valid jar", "--verify")
+        (self.jars / jar_file_name("1.20.1", "fabric")).write_bytes(b"not a zip")
+        self.assert_fails("villagersalive-1.3.0+mc1.20.1-fabric.jar: not a valid jar", "--verify")
+
+    def test_forge_jar_without_pack_mcmeta(self):
+        files = descriptors("1.20.1", "forge")
+        del files["pack.mcmeta"]
+        write_jar(self.jars / jar_file_name("1.20.1", "forge"), files)
+        self.assert_fails("has no pack.mcmeta", "--verify")
+
+    def test_forge_jar_without_mixin_config_in_its_manifest(self):
+        files = descriptors("26.3", "forge")
+        files["META-INF/MANIFEST.MF"] = "Manifest-Version: 1.0\n"
+        write_jar(self.jars / jar_file_name("26.3", "forge"), files)
+        self.assert_fails("its manifest names no mixin config", "--verify")
+
+    def test_forge_jar_for_another_minecraft_version(self):
+        write_jar(self.jars / jar_file_name("1.21.1", "forge"), descriptors("1.21.1", "forge", declared_minecraft="1.21"))
+        self.assert_fails("declares Minecraft [1.21], not [1.21.1]", "--verify")
+
+    def test_version_with_an_unknown_loader(self):
+        props = self.root / "versions" / "26.3" / "version.properties"
+        props.write_text(props.read_text().replace("loaders=fabric,forge,neoforge", "loaders=fabric,quilt"))
+        self.assert_fails("versions/26.3: unknown loader 'quilt'", "--verify")
 
     def test_required_mod_without_curseforge_project(self):
         files = descriptors("1.21.1", "fabric")
@@ -268,18 +316,18 @@ class FailureTest(ReleaseTest):
 
     def test_failed_upload_names_the_jars_left(self):
         with self.assertRaises(cf.ReleaseError) as caught:
-            self.run_script("--tag", f"v{VERSION}", "--project", PROJECT, fail_on_upload=32)
-        self.assertEqual(len(self.fake.uploads), 32)
+            self.run_script("--tag", f"v{VERSION}", "--project", PROJECT, fail_on_upload=12)
+        self.assertEqual(len(self.fake.uploads), 12)
         left = str(caught.exception).split("Not uploaded: ")[1].split(", ")
         self.assertEqual(len(left), 2)
         self.assertNotIn(self.fake.uploads[-1]["filename"], left)
 
 
 class RepositoryTest(unittest.TestCase):
-    def test_every_minecraft_version_is_built_for_both_loaders(self):
+    def test_versions_folder_builds_the_release_matrix(self):
         targets = cf.release_targets(REPO)
         self.assertEqual(sorted((t.minecraft, t.loader) for t in targets), sorted(CELLS),
-                         "update MINECRAFT here when a version is added or dropped")
+                         "update MATRIX here when a version or loader is added or dropped")
 
     def test_jar_names_match_the_gradle_build(self):
         build = (REPO / "build.gradle").read_text()

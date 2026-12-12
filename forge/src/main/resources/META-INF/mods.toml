@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[0,)"
+license="MIT"
+
+[[mods]]
+modId="villagersalive"
+version="${version}"
+displayName="Villagers Are Alive!"
+authors="BuildWithoutReason"
+logoFile="villagersalive.png"
+description='''Subtle villager personalities, playful children, and village life.'''
+
+[[dependencies.villagersalive]]
+modId="forge"
+mandatory=true
+versionRange="${forge_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.villagersalive]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_range}"
+ordering="NONE"
+side="BOTH"

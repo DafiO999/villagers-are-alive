@@ -2,6 +2,9 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.buildwithoutreason.villagersalive.mixin",
+//#if FORGE && MC < 1.20.5
+  "refmap": "villagersalive.refmap.json",
+//#endif
   "compatibilityLevel": "${mixin_java}",
   "mixins": ["VillagerMixin", "LivingEntityMixin", "BellBlockEntityMixin", "ServerPlayerGameModeMixin", "JukeboxSongPlayerMixin", "FireworkRocketEntityMixin"],
   "client": ["VillagerModelMixin"],

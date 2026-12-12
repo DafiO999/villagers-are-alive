@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "description": "Villagers Are Alive! resources",
+    ${pack_format_fields}
+  }
+}

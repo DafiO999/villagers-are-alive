@@ -36,8 +36,8 @@ Players add the mod to worlds they have played for months, and remove it again. 
 
 ### Every Minecraft target builds
 
-- `common/src/` is shared by every Minecraft version and both loaders. Code that differs between versions goes in `//#if` blocks, kept mostly in `compat/Compat.java`, `compat/Nbt.java` and `TestCompat.java`. Write the 1.21.1 branch as plain code so editors understand the file.
-- One jar per Minecraft version and loader: no jar covers several Minecraft versions or both loaders. Don't release a target without building and testing it.
+- `common/src/` is shared by every Minecraft version and loader. Code that differs between versions goes in `//#if` blocks, kept mostly in `compat/Compat.java`, `compat/Nbt.java` and `TestCompat.java`. Write the 1.21.1 branch as plain code so editors understand the file.
+- One jar per Minecraft version and loader: no jar covers several Minecraft versions or loaders. The targets match Better World Generation's: each `versions/<minecraft>/version.properties` lists its loaders. Don't release a target without building and testing it.
 
 ### Code
 
@@ -104,7 +104,7 @@ The mod is developed with the help of AI tools, and you may use them too.
 - Update `README.md` in the same pull request when your change adds or changes something it describes, such as a behavior, a setting, a supported version or compatibility with another mod. New screenshots follow the [Images](#images) rules.
 - Update `config/villagersalive.example.json` with any new setting.
 - Don't change `mod_version` or add a release section to `CHANGELOG.md`; core developers do both when releasing. The player-facing summary in your description is what goes into the changelog.
-- CI must pass: the build, unit tests, game tests and smoke tests on every Minecraft version and both loaders.
+- CI must pass: the build, unit tests, game tests and smoke tests on every Minecraft version and loader.
 - Answer review comments by pushing new commits. Don't force-push while a review is in progress unless a reviewer asks you to rebase.
 - Pull requests are squash-merged, which keeps the history of `main` linear.
 
@@ -116,7 +116,7 @@ Run these before you open a pull request. `-Ptargets` limits the run to the olde
 ./gradlew build gameTests smokeTests -Ptargets=1.21.1,26.3
 ```
 
-CI runs the same on every Minecraft version. For code inside `//#if` blocks, also test the versions on both sides of each condition. Add unit tests for new logic in `data/` and `config/`, and a game test for each new behavior in `VillageTests.ALL`, registered for both loaders in a batch of its own (see the README's [Adding a behavior](README.md#adding-a-behavior)).
+CI runs the same on every Minecraft version. For code inside `//#if` blocks, also test the versions on both sides of each condition. Add unit tests for new logic in `data/` and `config/`, and a game test for each new behavior in `VillageTests.ALL`, registered for Fabric and NeoForge in a batch of its own (see the README's [Adding a behavior](README.md#adding-a-behavior)).
 
 For anything players see, watch it in the game:
 
