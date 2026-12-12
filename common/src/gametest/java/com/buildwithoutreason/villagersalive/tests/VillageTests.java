@@ -58,7 +58,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Loader-independent in-game tests. Each loader registers every entry of {@link #ALL} with its own API.
- * Tests run on the server thread, in an otherwise empty structure.
+ * Tests run on the server thread, in an otherwise empty structure. Each test runs in a batch of its own, alone in
+ * the world: villagers hear events from 64 blocks away and share the level's decision budget, so tests running side
+ * by side steal each other's decisions and react to each other's music, fireworks and gatherings.
  */
 public final class VillageTests {
     public record Test(String name, int maxTicks, Consumer<GameTestHelper> body) {}
@@ -508,10 +510,11 @@ public final class VillageTests {
         state.personality = Personality.FRIENDLY;
         long before = sequence(helper, guest);
         deterministic(helper, 60, () -> {
+            // A parallel test's music or fireworks can be newer than the gathering, which repeats within 20 ticks
+            // only as the same event. Drop whatever the guest started for those so the next try decides afresh.
+            resetForDecision(guest);
             VillageEvents.emit(helper.getLevel(), VillageEvents.Kind.GATHERING, host.position(), host.getUUID());
             free(host, Activity.IDLE);
-            free(guest, Activity.IDLE);
-            ready(guest);
             state.lastEvent = before;
             BehaviorEngine.tick(guest);
             Bond bond = state.existingBond(host.getUUID());
@@ -537,21 +540,25 @@ public final class VillageTests {
     }
 
     private static void resetForDecision(Villager villager) {
-        villager.setNoAi(true);
-        BehaviorEngine.tick(villager);
-        villager.setNoAi(false);
-        free(villager, Activity.IDLE);
         ready(villager);
-        // Parallel tests can publish music and other events within hearing range.
+        free(villager, Activity.IDLE);
+        // Skip whatever was published before this decision.
         BehaviorEngine.state(villager).lastEvent = Long.MAX_VALUE;
     }
 
     /**
-     * Makes a villager decide on its next tick. Events and deaths published before this call, possibly by
-     * neighboring tests, are skipped; tests that react to an earlier event set {@code lastEvent} themselves.
+     * Makes a villager decide on its next tick: whatever it is doing is cancelled, since a running action skips the
+     * decision. Events and deaths published before this call are skipped; tests that react to an earlier event set
+     * {@code lastEvent} themselves.
      */
     private static void ready(Villager villager) {
         VillagerState state = BehaviorEngine.state(villager);
+        if (state.action != null) {
+            // Without AI, a tick only cancels the running action.
+            villager.setNoAi(true);
+            BehaviorEngine.tick(villager);
+            villager.setNoAi(false);
+        }
         state.nextObservation = 0;
         state.cooldownUntil = 0;
         state.hintUntil = 0;
@@ -571,20 +578,29 @@ public final class VillageTests {
 
     /**
      * Repeats a probe each tick until it holds or the time runs out. Within each probe every chance roll succeeds
-     * and interaction limits are lifted; the overrides end with the probe, so parallel tests are unaffected.
+     * and interaction and decision limits are lifted; the overrides end with the probe.
+     * <p>
+     * The test's villagers only make this mod's decisions inside a probe. Between probes they cannot start an action
+     * or publish an event of their own that the probe would then have to wait out. Vanilla AI and physics keep running,
+     * since walking actions need a villager standing on the ground.
      */
     private static void deterministic(GameTestHelper helper, int ticks, Probe probe, String message, Runnable... cleanup) {
         AliveConfig config = VillagersAlive.config();
+        List<Villager> villagers = helper.getLevel().getEntitiesOfClass(Villager.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16));
+        Runnable hold = () -> villagers.forEach(villager -> BehaviorEngine.state(villager).nextObservation = Long.MAX_VALUE);
+        hold.run();
         boolean[] done = { false };
         for (int i = 1; i <= ticks; i++) helper.runAtTickTime(i, () -> {
             if (done[0]) return;
             double oldReaction = config.reactionChance;
             double oldInteraction = config.interactionChance;
             int oldLimit = config.maxSimultaneousInteractionsPerVillage;
+            int oldDecisions = config.maxDecisionsPerTick;
             Actions.setTestRandom(() -> 0);
             config.reactionChance = 1;
             config.interactionChance = 1;
             config.maxSimultaneousInteractionsPerVillage = 32;
+            config.maxDecisionsPerTick = Integer.MAX_VALUE;
             try {
                 done[0] = probe.done();
             } finally {
@@ -592,6 +608,8 @@ public final class VillageTests {
                 config.reactionChance = oldReaction;
                 config.interactionChance = oldInteraction;
                 config.maxSimultaneousInteractionsPerVillage = oldLimit;
+                config.maxDecisionsPerTick = oldDecisions;
+                hold.run();
             }
         });
         helper.runAtTickTime(ticks + 1, () -> {

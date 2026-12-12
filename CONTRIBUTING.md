@@ -116,7 +116,7 @@ Run these before you open a pull request. `-Ptargets` limits the run to the olde
 ./gradlew build gameTests smokeTests -Ptargets=1.21.1,26.3
 ```
 
-CI runs the same on every Minecraft version. For code inside `//#if` blocks, also test the versions on both sides of each condition. Add unit tests for new logic in `data/` and `config/`, and a game test for each new behavior in `VillageTests.ALL`, registered for both loaders.
+CI runs the same on every Minecraft version. For code inside `//#if` blocks, also test the versions on both sides of each condition. Add unit tests for new logic in `data/` and `config/`, and a game test for each new behavior in `VillageTests.ALL`, registered for both loaders in a batch of its own (see the README's [Adding a behavior](README.md#adding-a-behavior)).
 
 For anything players see, watch it in the game:
 
