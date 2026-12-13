@@ -1,3 +1,10 @@
+# 1.2.2
+
+## Look
+- A new pixel-art mod icon, arranged from Minecraft's own villager and particle textures. It shows in the mod list of every loader.
+
+Gameplay, settings and saved villagers are unchanged.
+
 # 1.2.1
 
 ## Minecraft versions and loaders
