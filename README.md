@@ -288,7 +288,9 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## AI disclosure
 
-The mod is developed with the help of AI tools, and its project icon was made with an image generator. Every screenshot on this page was taken in the game.
+The mod is developed with the help of AI tools. Every screenshot on this page was taken in the game.
+
+The project icon is arranged from Minecraft's own villager and particle textures, which belong to Mojang Studios.
 
 ## License
 
